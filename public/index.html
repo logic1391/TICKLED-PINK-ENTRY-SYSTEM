@@ -1713,33 +1713,53 @@
       document.getElementById('p-evname').textContent = (CFG.eventName || '') + ' · ENTRY PASS';
       buildAgeFields(); checkWindow(); updateBadge();
       setInterval(updateBadge, 60000);
+      setInterval(checkWindow, 60000);
     };
 
     // ── FORMATTERS ──
     function fmtAadhar(el) { let v = el.value.replace(/\D/g, '').slice(0, 12); el.value = v.replace(/(\d{4})(?=\d)/g, '$1 ').trim(); }
     function validAadhar(r) { return /^\d{12}$/.test(r.replace(/\s/g, '')); }
     function rawAadhar(r) { return r.replace(/\s/g, ''); }
-    function maskWA(n) { return n ? '••••••' + n.slice(-4) : '—'; }
-    function maskAA(a) { return a && a.length === 12 ? 'XXXX XXXX ' + a.slice(-4) : '—'; }
+    // Server only returns masked PII (wa_masked / aadhar_masked)
+    function maskWA(g) { return g.wa_masked || '—'; }
+    function maskAA(g) { return g.aadhar_masked || '—'; }
+    // Escape user-supplied text before inserting into innerHTML (prevents stored XSS in staff views)
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
     function fmtT(ts) { return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }); }
 
     // ── ENTRY WINDOW ──
+    function venueMinutes() {
+      // Use the venue timezone (not the visitor's device timezone)
+      try {
+        const p = new Intl.DateTimeFormat('en-GB', { timeZone: CFG.timezone || 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+        const h = Number(p.find(x => x.type === 'hour').value), m = Number(p.find(x => x.type === 'minute').value);
+        return h * 60 + m;
+      } catch (e) { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+    }
+
     function inWindow() {
-      const now = new Date();
       const [oh, om] = CFG.doorsOpen.split(':').map(Number);
       const [ch, cm] = CFG.doorsClose.split(':').map(Number);
-      const nowM = now.getHours() * 60 + now.getMinutes();
+      const nowM = venueMinutes();
       const openM = oh * 60 + om; let closeM = ch * 60 + cm;
       if (closeM < openM) closeM += 1440;
       const adjNow = nowM < openM ? nowM + 1440 : nowM;
       return adjNow >= openM && adjNow <= closeM;
     }
 
-    function checkWindow() {
-      const open = CFG.devMode ? true : inWindow();
+    async function checkWindow() {
+      let open = CFG.devMode ? true : inWindow();
+      let full = false;
+      try {
+        // Server is authoritative: entry window + capacity auto-close
+        const av = await api('/api/guests/availability');
+        open = av.open; full = av.full;
+      } catch (e) { /* offline / DB down — fall back to client-side window check */ }
       document.getElementById('ban-closed').style.display = !open ? 'block' : 'none';
-      document.getElementById('ban-full').style.display = 'none'; // server handles capacity
-      document.getElementById('checkin-body').style.display = open ? 'block' : 'none';
+      document.getElementById('ban-full').style.display = open && full ? 'block' : 'none';
+      document.getElementById('checkin-body').style.display = open && !full ? 'block' : 'none';
       if (!open) document.getElementById('ban-closed-msg').textContent = 'Doors open ' + CFG.doorsOpen + ' – ' + CFG.doorsClose;
     }
 
@@ -1987,27 +2007,38 @@
 
       try {
         // Create order on server
+        // Server validates the whole registration (age, capacity, duplicates,
+        // guest list) and computes the amount BEFORE taking any payment.
         const order = await api('/api/payments/create-order', {
           method: 'POST',
           body: JSON.stringify({
-            amount: total,
             ticketType: selTkt.id,
             party,
-            name: pendingCheckin?.name || ''
+            name: pendingCheckin?.name || '',
+            wa: pendingCheckin?.wa || '',
+            aadhar: pendingCheckin?.aadhar || '',
+            ages: pendingCheckin?.ages || []
           })
         });
 
+        if (order.free) {
+          // Free tier (price 0) — no payment step
+          completeCI(null, null);
+          return;
+        }
+
         if (order.mock) {
           // Mock mode — simulate payment immediately
+          const mockPayId = 'pay_mock_' + Date.now();
           await api('/api/payments/verify', {
             method: 'POST',
             body: JSON.stringify({
               razorpay_order_id: order.orderId,
-              razorpay_payment_id: 'pay_mock_' + Date.now(),
+              razorpay_payment_id: mockPayId,
               razorpay_signature: 'mock'
             })
           });
-          completeCI(order.orderId, 'pay_mock_' + Date.now());
+          completeCI(order.orderId, mockPayId);
           return;
         }
 
@@ -2044,6 +2075,7 @@
         console.error('[PAYMENT ERROR]', e);
         const msg = e.error || e.message || 'Check your internet connection or try again.';
         alert('Failed to initiate payment: ' + msg);
+        if (e.status === 400) checkWindow(); // e.g. venue just reached capacity
       }
     }
 
@@ -2052,7 +2084,6 @@
       if (!pendingCheckin || !selTkt) return;
 
       const party = pendingCheckin.party;
-      const total = selTkt.price * party;
 
       try {
         const result = await api('/api/guests/checkin', {
@@ -2062,11 +2093,8 @@
             wa: pendingCheckin.wa,
             aadhar: pendingCheckin.aadhar,
             type: selTkt.id,
-            typeName: selTkt.name,
             party,
             ages: pendingCheckin.ages,
-            pricePerPerson: selTkt.price,
-            priceTotal: total,
             paymentId,
             orderId
           })
@@ -2132,39 +2160,6 @@
     }
 
     // resetCI defined below (single authoritative version)
-
-    // ── ADMIN EXPORT (first definition — real one is below, this block removed) ──
-
-    async function adminForceIn(token) {
-      if (!authToken) {
-        alert('Session expired. Please re-authenticate as Admin.');
-        needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        return;
-      }
-      if (!confirm(`Force entry for token ${token}?\nThis bypasses the scanner and marks the guest as entered.`)) return;
-      try {
-        const r = await api('/api/guests/' + token + '/force-entry', { method: 'POST' });
-        renderStats(); renderTbl();
-      } catch (e) {
-        console.error('[FORCE-IN]', e);
-        if (e.status === 401 || e.status === 403) {
-          authToken = ''; authRole = '';
-          alert('Session expired. Please re-enter Admin PIN.');
-          needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        } else {
-          alert(e.error || 'Failed to force entry. Check console for details.');
-        }
-      }
-    }
-
-    function adminKickOut(token) {
-      if (!authToken) {
-        alert('Session expired. Please re-authenticate as Admin.');
-        needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        return;
-      }
-      showKoModal(token);
-    }
 
     // ── STEPS ──
     function gotoStep(n) {
@@ -2271,7 +2266,7 @@
         if (result.status === 'reentry') {
           document.getElementById('r-re-name').textContent = g.name.toUpperCase();
           document.getElementById('r-re-det').innerHTML =
-            '<span style="color:var(--green)">Let in ' + g.party + (g.party > 1 ? ' people' : ' person') + '</span> · ' + g.type_name +
+            '<span style="color:var(--green)">Let in ' + g.party + (g.party > 1 ? ' people' : ' person') + '</span> · ' + esc(g.type_name) +
             '<br><span style="font-size:0.8rem;color:var(--muted)">First scanned ' + fmtT(g.scan_time || g.created_at) + '</span>';
           const reEl = document.getElementById('r-reentry');
           reEl.style.display = 'block';
@@ -2282,15 +2277,19 @@
         // Success
         document.getElementById('r-ok-name').textContent = g.name.toUpperCase();
         document.getElementById('r-ok-det').innerHTML =
-          '<span style="font-size:1.1rem;font-weight:600;color:var(--green)">Let in ' + g.party + (g.party > 1 ? ' people' : ' person') + '  ·  ' + g.type_name + '</span>' +
-          '<br><span style="font-size:0.82rem;color:var(--muted)">Token ' + g.token + ' · Paid ₹' + g.price_total.toLocaleString('en-IN') + '</span>';
+          '<span style="font-size:1.1rem;font-weight:600;color:var(--green)">Let in ' + g.party + (g.party > 1 ? ' people' : ' person') + '  ·  ' + esc(g.type_name) + '</span>' +
+          '<br><span style="font-size:0.82rem;color:var(--muted)">Token ' + esc(g.token) + ' · Paid ₹' + g.price_total.toLocaleString('en-IN') + '</span>';
         const okEl = document.getElementById('r-ok');
         okEl.style.display = 'block';
         okEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
       } catch (e) {
         let errEl;
-        if (e.status === 401 || e.status === 403) {
+        // Reset the red card (it is reused for invalid + banned)
+        const failName = document.querySelector('#r-fail .sname'), failMsg = document.querySelector('#r-fail .tm');
+        if (failName) failName.textContent = 'INVALID TOKEN';
+        if (failMsg) failMsg.textContent = 'Not found in system';
+        if ((e.status === 401 || e.status === 403) && e.error !== 'banned') {
           // Auth expired — force re-auth
           authToken = ''; authRole = '';
           alert('Session expired. Please re-enter bouncer PIN.');
@@ -2310,7 +2309,8 @@
           errEl = document.getElementById('r-dup');
         } else if (e.error === 'banned') {
           errEl = document.getElementById('r-fail');
-          document.querySelector('#r-fail .sname') && (document.querySelector('#r-fail .sname').textContent = 'BANNED — ENTRY DENIED');
+          if (failName) failName.textContent = 'BANNED — ENTRY DENIED' + (e.guest ? ' · ' + e.guest.name.toUpperCase() : '');
+          if (failMsg) failMsg.textContent = 'Guest was kicked out tonight. Do not admit.';
         } else {
           errEl = document.getElementById('r-fail');
         }
@@ -2361,9 +2361,9 @@
               actBtn = `<button class="btn sm out" style="padding:0.25rem 0.5rem;font-size:0.7rem;color:var(--red);border-color:var(--red)" onclick="adminKickOut('${g.token}')">Kick Out</button>`;
             }
             return `<tr>
-            <td><span style="font-family:'Bebas Neue',sans-serif;letter-spacing:0.1em">${g.token}</span></td>
-            <td>${g.name}</td><td>${maskWA(g.wa)}</td><td>${maskAA(g.aadhar)}</td>
-            <td><span class="badge ${g.type}">${g.type_name}</span></td>
+            <td><span style="font-family:'Bebas Neue',sans-serif;letter-spacing:0.1em">${esc(g.token)}</span></td>
+            <td>${esc(g.name)}</td><td>${esc(maskWA(g))}</td><td>${esc(maskAA(g))}</td>
+            <td><span class="badge ${esc(g.type)}">${esc(g.type_name)}</span></td>
             <td>${g.party > 1 ? '1 + ' + (g.party - 1) + ' pax' : '1 person'}</td>
             <td>₹${g.price_total.toLocaleString('en-IN')}${g.party > 1 ? `<br><span style="font-size:0.7rem;color:var(--muted)">${g.party}×₹${g.price_per_person}</span>` : ''}</td>
             <td>${fmtT(g.created_at)}</td>
@@ -2448,7 +2448,7 @@
         tb.innerHTML = data.list.length === 0
           ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">No guests yet</td></tr>`
           : data.list.map((g, i) => `<tr>
-            <td>${i + 1}</td><td>${g.name}</td><td>${maskWA(g.wa)}</td><td>${g.party_allowed} pax</td>
+            <td>${i + 1}</td><td>${esc(g.name)}</td><td>${esc(maskWA(g))}</td><td>${g.party_allowed} pax</td>
             <td><span class="badge ${g.status === 'checked-in' ? 'used' : 'waiting'}">${g.status === 'checked-in' ? '✓ In' : 'Waiting'}</span></td>
             <td style="display:flex;gap:0.4rem;flex-wrap:wrap">
               ${g.status === 'waiting' ? `<button class="btn gbtn sm" onclick="markArrived(${g.id})">✓ Mark Arrived</button>` : ''}
@@ -2497,7 +2497,7 @@
         return;
       }
       try {
-        const resp = await fetch('/api/guests/export?token=' + encodeURIComponent(authToken));
+        const resp = await fetch('/api/guests/export', { headers: { 'Authorization': 'Bearer ' + authToken } });
         if (!resp.ok) {
           if (resp.status === 401 || resp.status === 403) {
             authToken = ''; authRole = '';
@@ -2526,7 +2526,7 @@
     async function exportGL() {
       if (!authToken) return;
       try {
-        const resp = await fetch('/api/guestlist/export?token=' + encodeURIComponent(authToken));
+        const resp = await fetch('/api/guestlist/export', { headers: { 'Authorization': 'Bearer ' + authToken } });
         if (!resp.ok) { alert('Export failed.'); return; }
         const blob = await resp.blob();
         const url = URL.createObjectURL(blob);
