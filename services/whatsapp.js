@@ -21,10 +21,10 @@ function buildMessage(guest) {
     `🎫 Token: *${guest.token}*`,
     `🏷 Type: ${guest.type_name}`,
     `👥 Party: ${guest.party} pax`,
-    `💰 Paid: ₹${Number(guest.price_total).toLocaleString('en-IN')}`,
+    Number(guest.price_total) > 0 ? `💰 Paid: ₹${Number(guest.price_total).toLocaleString('en-IN')}` : `💰 Complimentary entry`,
     `🕐 Valid: ${process.env.DOORS_OPEN || '21:00'}–${process.env.DOORS_CLOSE || '03:00'} tonight`,
     ``,
-    `_Show this token at entrance. Photo ID required._`
+    `_Show this token or QR at the entrance. Photo ID required._`
   ].join('\n');
 }
 
