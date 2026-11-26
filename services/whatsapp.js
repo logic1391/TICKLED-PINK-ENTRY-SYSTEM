@@ -30,7 +30,6 @@ function buildMessage(guest) {
 
 /**
  * Generate QR code as base64 PNG data URL (for display on screen)
- * Production upgrade: upload to Supabase Storage → send image URL via Twilio mediaUrl
  */
 async function generateQRDataURL(tokenData) {
   return QRCode.toDataURL(JSON.stringify(tokenData), {
@@ -46,12 +45,30 @@ async function generateQRDataURL(tokenData) {
  * Returns { success, mock, messageId?, error? }
  * NEVER throws — WhatsApp failure must not block check-in
  */
+/**
+ * Generate the scanner QR (encodes just the token) as a PNG buffer.
+ * Served by GET /api/guests/qr/:token.png so Twilio can attach it.
+ */
+async function generateQRPng(token) {
+  return QRCode.toBuffer(token, { width: 400, margin: 2, errorCorrectionLevel: 'H' });
+}
+
+// Public URL of the QR image, only when PUBLIC_BASE_URL is configured
+// (Twilio must be able to fetch it from the internet).
+function qrMediaUrl(token) {
+  const base = (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+  return base ? `${base}/api/guests/qr/${token}.png` : null;
+}
+
+function maskTo(wa) { return '+91••••••' + String(wa).slice(-4); }
+
 async function sendEntryPass(guest) {
   const to   = `whatsapp:+91${guest.wa}`;
   const body = buildMessage(guest);
+  const media = qrMediaUrl(guest.token);
 
   if (!client) {
-    console.log(`[WhatsApp MOCK] → +91${guest.wa}`);
+    console.log(`[WhatsApp MOCK] → ${maskTo(guest.wa)}${media ? ` (QR: ${media})` : ''}`);
     console.log(`[WhatsApp MOCK] Message:\n${body}`);
     return { success: true, mock: true };
   }
@@ -60,17 +77,16 @@ async function sendEntryPass(guest) {
     const msg = await client.messages.create({
       from: process.env.TWILIO_WA_FROM || 'whatsapp:+14155238886',
       to,
-      body
-      // Production upgrade: uncomment when QR image is hosted on Supabase Storage
-      // mediaUrl: [`https://[project].supabase.co/storage/v1/object/public/qrcodes/${guest.token}.png`]
+      body,
+      ...(media ? { mediaUrl: [media] } : {})
     });
 
-    console.log(`[WhatsApp] ✓ Sent to +91${guest.wa} — SID: ${msg.sid}`);
+    console.log(`[WhatsApp] ✓ Sent to ${maskTo(guest.wa)} — SID: ${msg.sid}`);
     return { success: true, mock: false, messageId: msg.sid };
 
   } catch (err) {
     // Log but do not throw — check-in must succeed even if WA fails
-    console.error(`[WhatsApp] ✗ Failed for +91${guest.wa}: ${err.message}`);
+    console.error(`[WhatsApp] ✗ Failed for ${maskTo(guest.wa)}: ${err.message}`);
     return { success: false, mock: false, error: err.message };
   }
 }
@@ -82,4 +98,4 @@ async function resendEntryPass(guest) {
   return sendEntryPass(guest);
 }
 
-module.exports = { sendEntryPass, resendEntryPass, generateQRDataURL };
+module.exports = { sendEntryPass, resendEntryPass, generateQRDataURL, generateQRPng };
