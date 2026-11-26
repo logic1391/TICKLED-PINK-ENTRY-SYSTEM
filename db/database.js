@@ -231,30 +231,35 @@ async function getAllGuests(search) {
 async function getStats() {
   const today = getLocalDateStr();
   
-  const [totalRes, scannedRes, vipRes, genRes, glInRes, glWaitRes, bookRes, revRes, waitRes, capRes] = await Promise.all([
-    pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND type != 'guestlist'", [today]),
-    pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND scanned = true AND kicked_out = false AND type != 'guestlist'", [today]),
+  // Every pass type (incl. guest list) counts towards people inside / yet to enter.
+  const [totalRes, scannedRes, vipRes, genRes, glInRes, glWaitRes, bookRes, revRes, waitRes, kickedRes] = await Promise.all([
+    pool.query('SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1', [today]),
+    pool.query('SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND scanned = true AND kicked_out = false', [today]),
     pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND type = 'vip'", [today]),
     pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND type = 'general'", [today]),
     pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND type = 'guestlist'", [today]),
     pool.query("SELECT COALESCE(SUM(party_allowed), 0) as s FROM guest_list WHERE status = 'waiting'", []),
     pool.query('SELECT COUNT(*) as s FROM guests WHERE event_date = $1', [today]),
     pool.query('SELECT COALESCE(SUM(price_total), 0) as s FROM guests WHERE event_date = $1', [today]),
-    pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND scanned = false AND kicked_out = false AND type != 'guestlist'", [today]),
-    // Capacity = every pass issued tonight (incl. guest list) + guest-list spots still reserved
-    pool.query("SELECT (SELECT COALESCE(SUM(party), 0) FROM guests WHERE event_date = $1) + (SELECT COALESCE(SUM(party_allowed), 0) FROM guest_list WHERE status = 'waiting') as s", [today])
+    pool.query('SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND scanned = false AND kicked_out = false', [today]),
+    pool.query('SELECT COUNT(*) as s FROM guests WHERE event_date = $1 AND kicked_out = true', [today])
   ]);
 
-  return { 
-    totalPeople: parseInt(totalRes.rows[0].s), 
-    scannedIn: parseInt(scannedRes.rows[0].s), 
-    vip: parseInt(vipRes.rows[0].s), 
-    general: parseInt(genRes.rows[0].s), 
-    guestlist: parseInt(glInRes.rows[0].s) + parseInt(glWaitRes.rows[0].s), 
-    bookings: parseInt(bookRes.rows[0].s), 
-    revenue: parseInt(revRes.rows[0].s), 
-    waiting: parseInt(waitRes.rows[0].s),
-    capacityUsed: parseInt(capRes.rows[0].s)
+  const n = r => parseInt(r.rows[0].s);
+  const glWaiting = n(glWaitRes);
+  return {
+    totalPeople: n(totalRes),
+    scannedIn: n(scannedRes),
+    vip: n(vipRes),
+    general: n(genRes),
+    guestlist: n(glInRes) + glWaiting,
+    guestlistWaiting: glWaiting,
+    bookings: n(bookRes),
+    revenue: n(revRes),
+    waiting: n(waitRes),
+    kickedOut: n(kickedRes),
+    // Capacity = every pass issued tonight (incl. guest list) + guest-list spots still reserved
+    capacityUsed: n(totalRes) + glWaiting
   };
 }
 
@@ -269,14 +274,35 @@ async function logDuplicate(details) {
 
 // Clears tonight's check-ins only. The guest list has its own "clear" action and
 // the audit log is never wiped (it is the record of who cleared what).
+// Guest-list entries whose pass is deleted go back to 'waiting' so they can register again.
 async function clearTodayGuests() {
-  const res = await pool.query('DELETE FROM guests WHERE event_date = $1', [getLocalDateStr()]);
-  return res.rowCount;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const del = await client.query('DELETE FROM guests WHERE event_date = $1 RETURNING wa', [getLocalDateStr()]);
+    const was = del.rows.map(r => r.wa);
+    if (was.length) {
+      await client.query("UPDATE guest_list SET status = 'waiting', updated_at = NOW() WHERE wa = ANY($1)", [was]);
+    }
+    await client.query('COMMIT');
+    return del.rowCount;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 // ── Guest List Operations ──
+// Includes tonight's pass (token / inside) for entries that already registered
 async function getGuestList() {
-  const res = await pool.query('SELECT * FROM guest_list ORDER BY created_at DESC');
+  const res = await pool.query(`
+    SELECT gl.*, g.token AS pass_token, g.scanned AS pass_scanned, g.kicked_out AS pass_kicked_out
+    FROM guest_list gl
+    LEFT JOIN guests g ON g.wa = gl.wa AND g.event_date = $1
+    ORDER BY gl.created_at DESC
+  `, [getLocalDateStr()]);
   return res.rows;
 }
 

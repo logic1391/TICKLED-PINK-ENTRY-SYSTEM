@@ -58,7 +58,7 @@ BOUNCER_PIN_HASH=...
 RAZORPAY_KEY_ID=... / RAZORPAY_KEY_SECRET=... / RAZORPAY_WEBHOOK_SECRET=...
 TWILIO_ACCOUNT_SID=... / TWILIO_AUTH_TOKEN=... / TWILIO_WA_FROM=whatsapp:+14155238886
 MAX_CAPACITY=300  MAX_PARTY_SIZE=30  DOORS_OPEN=21:00  DOORS_CLOSE=03:00  TIMEZONE=Asia/Kolkata
-PRICE_GENERAL=500  PRICE_VIP=1500  PRICE_GUESTLIST=200   # 0 = free tier, no payment step
+PRICE_GENERAL=500  PRICE_VIP=1500  PRICE_GUESTLIST=0   # 0 = free tier, no payment step
 ```
 - Generate PIN hashes with `npm run hash-pins`. The built-in dev PINs (1234 / 9999) are refused in production.
 - Without Razorpay keys the app runs in **mock payment** mode (local / `DEV_MODE=true` only — production refuses to hand out free passes).
