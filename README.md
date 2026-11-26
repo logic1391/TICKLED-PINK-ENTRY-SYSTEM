@@ -49,30 +49,21 @@ npm install
 ```
 
 ### 3. Environment Setup
-Create a `.env` file in the root directory and add your credentials:
+Copy `.env.example` to `.env` and fill in your credentials — every variable is documented there. The essentials:
 ```env
-PORT=3000
-DATABASE_URL=your_postgres_url
-JWT_SECRET=your_jwt_secret
-ADMIN_PIN=1234
-BOUNCER_PIN=9999
-
-# Razorpay
-RAZORPAY_KEY_ID=your_key_id
-RAZORPAY_KEY_SECRET=your_secret
-
-# Twilio
-TWILIO_ACCOUNT_SID=your_sid
-TWILIO_AUTH_TOKEN=your_token
-TWILIO_WA_FROM=whatsapp:+14155238886
-
-# Event Config
-CLUB_NAME=Tickled Pink
-MAX_CAPACITY=300
-MAX_PARTY_SIZE=30
-DOORS_OPEN=21:00
-DOORS_CLOSE=03:00
+DATABASE_URL=your_postgres_url        # DATABASE_SSL=false for a local Postgres
+JWT_SECRET=long_random_string         # required in production
+ADMIN_PIN_HASH=...                    # or ADMIN_PIN / BOUNCER_PIN (see below)
+BOUNCER_PIN_HASH=...
+RAZORPAY_KEY_ID=... / RAZORPAY_KEY_SECRET=... / RAZORPAY_WEBHOOK_SECRET=...
+TWILIO_ACCOUNT_SID=... / TWILIO_AUTH_TOKEN=... / TWILIO_WA_FROM=whatsapp:+14155238886
+MAX_CAPACITY=300  MAX_PARTY_SIZE=30  DOORS_OPEN=21:00  DOORS_CLOSE=03:00  TIMEZONE=Asia/Kolkata
+PRICE_GENERAL=500  PRICE_VIP=1500  PRICE_GUESTLIST=200   # 0 = free tier, no payment step
 ```
+- Generate PIN hashes with `npm run hash-pins`. The built-in dev PINs (1234 / 9999) are refused in production.
+- Without Razorpay keys the app runs in **mock payment** mode (local / `DEV_MODE=true` only — production refuses to hand out free passes).
+- Without Twilio credentials WhatsApp messages are logged to the console. Set `PUBLIC_BASE_URL` to attach the QR image to the WhatsApp pass.
+- Razorpay webhook: point it at `POST /api/payments/webhook` (events `payment.captured`, `order.paid`, `payment.failed`) and set `RAZORPAY_WEBHOOK_SECRET`.
 
 ### 4. Run the Project
 ```bash
