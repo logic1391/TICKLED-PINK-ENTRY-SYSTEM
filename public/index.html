@@ -4,17 +4,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TICKLED PINK — Entry System</title>
+  <title>TICKLED PINK — Entry</title>
   <meta name="description"
-    content="VoidClub secure entry system — check-in, QR pass, bouncer scanner, admin dashboard." />
-  <!-- QR generation -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- FIX 1: jsQR for iOS/Safari/Firefox fallback -->
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <!-- Razorpay Checkout -->
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    content="Tickled Pink entry system — check-in, WhatsApp QR pass, bouncer scanner, admin dashboard." />
+  <meta name="theme-color" content="#080810" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap">
+  <!-- jsQR decodes camera frames in the bouncer scanner (BarcodeDetector is the fallback).
+       The pass QR is rendered by the server and Razorpay Checkout is loaded on demand. -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap');
 
     :root {
       --accent: #FF66B2;
@@ -25,7 +25,8 @@
       --border: rgba(255,255,255,0.1);
       --border2: rgba(255,255,255,0.06);
       --text: #F5F5F7;
-      --muted: rgba(255,255,255,0.4);
+      --muted: rgba(255,255,255,0.64);
+      --faint: rgba(255,255,255,0.5);
       --green: #30D158;
       --red: #FF66B2;
       --yellow: #FFD60A;
@@ -238,7 +239,9 @@
     }
 
     input::placeholder {
-      color: var(--muted);
+      color: var(--faint);
+      text-transform: none;
+      letter-spacing: normal;
     }
 
     select option {
@@ -1078,98 +1081,6 @@
       color: var(--red)
     }
 
-    .mov {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(6px);
-      z-index: 300;
-      display: none;
-      align-items: center;
-      justify-content: center
-    }
-
-    .mov.show {
-      display: flex
-    }
-
-    .mbox {
-      background: #fff;
-      color: #222;
-      border-radius: 14px;
-      padding: 2rem;
-      width: 340px
-    }
-
-    .mbox .rph {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 1.5rem
-    }
-
-    .mbox .rplogo {
-      font-weight: 800;
-      font-size: 1.1rem;
-      color: #072654
-    }
-
-    .mbox .rpamt {
-      font-size: 1.8rem;
-      font-weight: 700;
-      margin-bottom: 0.25rem
-    }
-
-    .mbox .rpdesc {
-      font-size: 0.82rem;
-      color: #666;
-      margin-bottom: 1.5rem
-    }
-
-    .mbox .pms {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-      margin-bottom: 1.5rem
-    }
-
-    .pm {
-      border: 1px solid #e0e0e0;
-      border-radius: 8px;
-      padding: 0.6rem;
-      text-align: center;
-      cursor: pointer;
-      font-size: 0.78rem;
-      font-weight: 600;
-      transition: all 0.2s
-    }
-
-    .pm.sel {
-      border-color: #072654;
-      background: #f0f4ff
-    }
-
-    .mbox .pbtn {
-      background: #072654;
-      color: #fff;
-      width: 100%;
-      padding: 0.85rem;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer
-    }
-
-    .mbox .pcancel {
-      display: block;
-      text-align: center;
-      margin-top: 0.75rem;
-      font-size: 0.8rem;
-      color: #999;
-      cursor: pointer
-    }
-
     .sr {
       display: flex;
       gap: 0.5rem;
@@ -1230,109 +1141,343 @@
       margin-top: 0.5rem
     }
 
-    .storage-warn {
-      background: rgba(255, 215, 0, 0.08);
-      border: 1px solid rgba(255, 215, 0, 0.2);
-      border-radius: 8px;
-      padding: 0.6rem 0.9rem;
-      font-size: 0.78rem;
-      color: var(--yellow);
-      margin-bottom: 1rem;
-      display: none
+    /* ════ Polish layer: states, focus, mobile ════ */
+    ::selection { background: rgba(255,102,178,0.35); color: #fff; }
+    html { scrollbar-color: rgba(255,102,178,0.35) transparent; -webkit-text-size-adjust: 100%; }
+    button { font-family: inherit; color: inherit; }
+    :focus { outline: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    input:focus-visible, select:focus-visible { outline: none; }
+    input[aria-invalid="true"] { border-color: rgba(255,102,178,0.8); background: rgba(255,102,178,0.08); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    main { display: block; }
+
+    .nav-tabs { overflow-x: auto; scrollbar-width: none; }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-logo { white-space: nowrap; padding-right: 0.5rem; }
+
+    .lbl { display: block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.6rem; }
+    label.mini { font-size: 0.72rem; margin-bottom: 4px; }
+    .accent { color: var(--accent); }
+    .hint { font-size: 0.78rem; margin-top: 0.45rem; }
+    .hint.bad { color: var(--accent); }
+    .step-lbl { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: -1.4rem 0 1.4rem; }
+    .prg { margin-bottom: 2rem; }
+
+    /* entry type cards are real buttons */
+    .ecard { font: inherit; color: var(--text); min-height: 112px; justify-content: center; }
+    .ecard:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .ecard .eico { display: flex; gap: 2px; align-items: center; font-size: 1.6rem; }
+    .eslash { font-size: 1.1rem; color: var(--faint); margin: 0 3px; }
+    .ecard .esub { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.04em; }
+    /* Primary pink buttons: dark ink on the brand pink (white on #FF66B2 is only 2.7:1) */
+    .btn:not(.sec):not(.out):not(.dbtn):not(.ybtn):not(.gbtn):not(.gout), .btn.dbtn.solid { color: #1a0612; font-weight: 700; }
+    .rtable td[data-label]::before { font-size: 0.7rem; }
+    #etype-hint { margin: -0.75rem 0 1rem; }
+
+    .stepper { display: grid; grid-template-columns: 52px 1fr 52px; gap: 0.5rem; }
+    .stepper input { text-align: center; font-size: 1.25rem; font-weight: 600; -moz-appearance: textfield; }
+    .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .key-sm { min-height: 48px; border-radius: 10px; border: 1px solid var(--glass-stroke); background: rgba(255,255,255,0.08); font-size: 1.4rem; cursor: pointer; transition: background 0.2s; }
+    .key-sm:hover { background: rgba(255,102,178,0.15); }
+
+    .party-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .party-row { display: grid; grid-template-columns: 1fr 84px; gap: 0.5rem; align-items: end; }
+    .you-name { padding: 0.75rem 1rem; border-radius: 10px; border: 1px dashed rgba(255,255,255,0.16); color: var(--muted); font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ticket options are real buttons */
+    .topt { width: 100%; font: inherit; color: var(--text); text-align: left; min-height: 72px; gap: 1rem; }
+    .topt .tleft, .topt .tright { display: flex; flex-direction: column; }
+    .topt .tright { align-items: flex-end; flex-shrink: 0; }
+    .topt .tpx { font-size: 0.72rem; color: var(--muted); }
+    .topt.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 24px rgba(255,102,178,0.2); }
+    .glv { margin-bottom: 0.5rem; }
+    .glv .alert { margin-bottom: 0; }
+    .gl-row { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); font-size: 0.88rem; }
+    .linkbtn { background: none; border: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0.25rem 0; min-height: 32px; }
+
+    .pay-amt { font-family: 'Bebas Neue', sans-serif; font-size: 3.2rem; color: var(--accent2); line-height: 1; }
+    .pay-brk { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; }
+
+    /* pass */
+    .ptok-row { padding: 1.25rem 1.5rem 0; text-align: center; }
+    .ptok { font-size: 3rem; line-height: 1; letter-spacing: 0.18em; padding-left: 0.18em; }
+    .ptok-row small { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-top: 0.3rem; }
+    .pqr-wrap { padding: 1rem 1.5rem 0.5rem; display: flex; justify-content: center; }
+    #pass-qr { min-height: 216px; flex-direction: column; }
+    #pass-qr img { width: 200px; height: 200px; border-radius: 12px; border: 6px solid #fff; background: #fff; }
+    .qr-fail { max-width: 220px; text-align: center; }
+    .pbody { grid-template-columns: 1fr 1fr; gap: 0.9rem 1rem; padding: 1.25rem 1.5rem 1.5rem; }
+    .pr.wide { grid-column: 1 / -1; }
+    .pr .pv { overflow-wrap: anywhere; }
+    .qr-spinner.sm { width: 18px; height: 18px; border-width: 2px; flex-shrink: 0; }
+
+    /* closed / full banners */
+    .cban { background: rgba(255,102,178,0.07); border: 1px solid rgba(255,102,178,0.28); border-radius: 18px; padding: 2rem 1.5rem; }
+    .cban h2 { font-size: 2.2rem; letter-spacing: 0.04em; color: var(--accent); margin-top: 0.4rem; }
+    .cban p { color: var(--muted); margin-top: 0.4rem; font-size: 0.92rem; }
+    .cban-ico svg { width: 40px; height: 40px; color: var(--accent); }
+
+    /* scanner */
+    .sh-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem 1rem; }
+    .sh-row .wbadge { margin-bottom: 0.15rem; }
+    .scan-card { padding: 1.25rem; }
+    .tok-input { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 0.2em; text-transform: uppercase; padding: 0.55rem 0.9rem; min-height: 52px; }
+    .tok-input::placeholder { font-family: 'DM Sans', sans-serif; font-size: 0.95rem; letter-spacing: normal; }
+    .scan-card .row .btn.sm { min-height: 52px; padding: 0 1.25rem; font-size: 0.92rem; }
+    #scan-res { margin-top: 1rem; }
+    #scan-res .alert { margin: 0; }
+    .sres { padding: 1.5rem 1.25rem; }
+    .sres + .sres { margin-top: 0; }
+    .sres .bico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 0.75rem; }
+    .sres .bico svg { width: 34px; height: 34px; }
+    .sres.green .bico { background: var(--green); color: #04210d; }
+    .sres.red .bico { background: #FF4D6D; color: #fff; }
+    .sres.yellow .bico { background: var(--yellow); color: #2a2000; }
+    .sres.green { background: rgba(48,209,88,0.14); border-color: rgba(48,209,88,0.45); }
+    .sres.red { background: rgba(255,77,109,0.14); border: 1px solid rgba(255,77,109,0.5); }
+    .sres.yellow { background: rgba(255,214,10,0.12); border-color: rgba(255,214,10,0.45); }
+    .sverdict { font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; letter-spacing: 0.04em; line-height: 1; }
+    .sres.green .sverdict { color: var(--green); }
+    .sres.red .sverdict { color: #FF8FA3; }
+    .sres.yellow .sverdict { color: var(--yellow); }
+    .sres .sname { font-size: 1.5rem; letter-spacing: 0.04em; margin-top: 0.4rem; overflow-wrap: anywhere; }
+    .sres .sname:empty { display: none; }
+    .sdet { margin-top: 0.4rem; font-size: 0.92rem; color: var(--text); }
+    .sdet .tm { font-size: 0.82rem; }
+    .snote { margin-top: 0.75rem; font-size: 0.8rem; color: var(--muted); }
+    .g { color: var(--green); font-weight: 600; }
+    .g.big { font-size: 1.1rem; }
+    .pop { animation: pop 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes pop { from { transform: scale(0.96); opacity: 0.4; } to { transform: none; opacity: 1; } }
+    .retog-t { font-weight: 600; font-size: 0.92rem; }
+    .retog-s { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .retog { gap: 1rem; }
+    .tsw { flex-shrink: 0; width: 52px; height: 30px; }
+    .tsl:before { width: 24px; height: 24px; }
+    .tsw input:checked + .tsl:before { transform: translateX(22px); }
+    .tsw input:focus-visible + .tsl { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .tsw input:checked + .tsl:before { background: #2a2000; }
+    .swrap { display: none; }
+    .swrap.on { display: block; }
+    .scan-engine { color: #fff; font-size: 0.75rem; padding: 4px 10px; border-radius: 6px; }
+
+    /* buttons */
+    .btn { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+    .btn .ico { width: 20px; height: 20px; flex-shrink: 0; }
+    .btn.sm { min-height: 44px; padding: 0.5rem 1rem; font-size: 0.82rem; }
+    .btn.sec.sm { color: var(--text); }
+    .btn.gout { background: rgba(48,209,88,0.08); border: 1px solid rgba(48,209,88,0.45); color: var(--green); box-shadow: none; }
+    .btn.gout:hover { background: rgba(48,209,88,0.16); box-shadow: 0 6px 18px rgba(48,209,88,0.2); }
+    .btn.dbtn.solid { background: linear-gradient(145deg, #FF66B2, #e0458f); color: #1a0612; border-color: transparent; }
+    .btn.loading { cursor: progress; opacity: 0.75; }
+    .btn:disabled:not(.loading) { opacity: 0.45; }
+
+    /* admin */
+    .sh-row .admin-actions { margin-bottom: 0; }
+    .admin-actions .btn { width: auto; }
+    .capwrap { padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+    .caplbl { font-size: 0.82rem; }
+    .caplbl span:last-child { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .caprem { font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; }
+    .caprem.full { color: var(--accent); font-weight: 600; }
+    .sgrid { grid-template-columns: repeat(4, 1fr); }
+    .sbox:hover { transform: none; box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.07); }
+    .sbox .sv { font-variant-numeric: tabular-nums; }
+    .sbox.hero .sv { font-size: 2.8rem; color: var(--text); }
+    .sr input { min-height: 48px; }
+    .tw table { font-variant-numeric: tabular-nums; }
+    td.num { white-space: nowrap; }
+    td.nm { font-weight: 600; }
+    td .sub { font-weight: 400; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    td.act { white-space: nowrap; text-align: right; }
+    td.act .btn + .btn { margin-left: 0.4rem; }
+    .tokfont { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 0.12em; color: var(--accent2); }
+    tr.empty td { text-align: center; color: var(--muted); padding: 2.5rem 1rem; }
+    tr.empty:hover td { background: none; }
+    .badge { padding: 3px 9px; white-space: nowrap; }
+    .badge.general { color: #D1D1D6; }
+    .badge.banned { background: rgba(255,77,109,0.16); color: #FF8FA3; }
+    .danger-zone { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+
+    /* guest list */
+    .glform { display: grid; grid-template-columns: 1.4fr 1fr 90px auto; gap: 0.6rem; align-items: end; }
+    .glform .btn { width: auto; min-height: 48px; }
+    #gl-extra-names { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border); }
+    .gl-names-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+
+    /* PIN pad */
+    .pin-box { width: min(340px, calc(100vw - 2rem)); }
+    .pin-box h2 { letter-spacing: 0.05em; }
+    #pin-err { margin-bottom: 1rem; }
+    .key { color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 60px; font-size: 1.35rem; }
+    .key.cancel { font-size: 0.85rem; color: var(--muted); }
+    .checking .pdots { opacity: 0.5; }
+    .shake { animation: shake 0.36s; }
+    @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+    /* kick-out modal */
+    .modal-ov { position: fixed; inset: 0; z-index: 400; background: rgba(4,4,12,0.78); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); align-items: center; justify-content: center; padding: 1rem; }
+    .modal-box { background: rgba(28,22,36,0.92); border: 1px solid rgba(255,255,255,0.14); box-shadow: var(--shadow-lg); border-radius: 22px; padding: 1.75rem; width: 380px; max-width: 100%; }
+    .modal-h { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 0.3rem; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0.5rem; }
+
+    /* toast */
+    .toast { position: fixed; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translate(-50%, 140%); z-index: 500; max-width: calc(100vw - 2rem); width: max-content;
+      background: rgba(28,22,36,0.95); border: 1px solid rgba(48,209,88,0.45); color: var(--text); border-radius: 14px; padding: 0.85rem 1.1rem; font-size: 0.9rem; font-weight: 500;
+      box-shadow: var(--shadow-lg); visibility: hidden; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.35s; }
+    .toast.show { transform: translate(-50%, 0); visibility: visible; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .toast.err { border-color: rgba(255,102,178,0.6); }
+
+    @media (min-width: 761px) {
+      .page.wide { max-width: 1120px; }
+      .rtable td:not(.nm) { white-space: nowrap; }
+      .rtable th, .rtable td { padding-left: 0.85rem; padding-right: 0.85rem; }
     }
 
-    @media(max-width:600px) {
-      .nav-logo {
-        font-size: 1.2rem
-      }
+    @media (max-width: 760px) {
+      .sgrid { grid-template-columns: repeat(2, 1fr); }
+      .glform { grid-template-columns: 1fr 1fr; }
+      .glform > div:first-child { grid-column: 1 / -1; }
+      .glform .btn { grid-column: 1 / -1; width: 100%; }
+      /* tables become stacked cards on phones */
+      .rtable thead { display: none; }
+      .rtable, .rtable tbody { display: block; }
+      .rtable tr:not(.empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 1rem; padding: 1rem; border-bottom: 1px solid var(--glass-stroke); }
+      .rtable tr.empty { display: block; }
+      .rtable tr.empty td { display: block; }
+      .rtable td { padding: 0; border: none; min-width: 0; }
+      .rtable td[data-label]::before { content: attr(data-label); display: block; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 1px; }
+      .rtable td[data-label="Name"] { grid-column: 1 / -1; order: -1; font-size: 1rem; }
+      .rtable td[data-label="Name"]::before, .rtable td[data-label="#"] { display: none; }
+      .rtable td.act { grid-column: 1 / -1; text-align: left; margin-top: 0.4rem; display: flex; gap: 0.5rem; }
+      .rtable td.act:empty { display: none; }
+      .rtable td.act .btn { flex: 1; margin: 0; }
+      .rtable tr:hover td { background: none; }
+      .tw { overflow: visible; }
+    }
 
-      .tab-btn {
-        padding: 0 0.45rem;
-        font-size: 0.63rem
-      }
+    @media (max-width: 600px) {
+      nav { padding: 0 0.5rem 0 1rem; }
+      .nav-logo { font-size: 1.15rem; }
+      .tab-btn { padding: 0 0.55rem; font-size: 0.7rem; letter-spacing: 0.05em; }
+      .page { padding: 1.5rem 1rem 3rem; }
+      .sh { margin-bottom: 1.5rem; }
+      .sh h1 { font-size: 2.2rem; }
+      .card { padding: 1.25rem; }
+      .ecard { padding: 1rem 0.25rem; }
+      .sh-row .admin-actions { width: 100%; }
+      .sh-row .admin-actions .btn { flex: 1; padding: 0.5rem 0.6rem; }
+      .pbody { padding: 1.25rem; }
+    }
 
-      .sh h1 {
-        font-size: 2rem
-      }
+    @media (max-width: 380px) {
+      nav { padding-left: 0.75rem; }
+      .nav-logo { font-size: 1rem; letter-spacing: 0.06em; }
+      .tab-btn { padding: 0 0.4rem; font-size: 0.68rem; letter-spacing: 0.03em; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
 
 <body>
 
-  <nav>
-    <div class="nav-logo" id="nav-logo">VOID</div>
-    <div class="nav-tabs">
-      <button class="tab-btn active" onclick="gotoPage('checkin',this)">Check In</button>
-      <button class="tab-btn" onclick="needPin('bouncer','scanner',this)">🔍 Scan</button>
-      <button class="tab-btn" onclick="needPin('admin','admin',this)">Admin</button>
-      <button class="tab-btn" onclick="needPin('admin','guestlist',this)">Guest List</button>
+  <!-- Inline SVG icons (one stroke family) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19L12 3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.9L20 8M20 4v4h-4M20 13a8 8 0 0 1-14 4.9L4 16M4 20v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </svg>
+
+  <nav aria-label="Sections">
+    <div class="nav-logo" id="nav-logo">TICKLED PINK</div>
+    <div class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-page="checkin" aria-current="page" onclick="gotoPage('checkin',this)">Check In</button>
+      <button class="tab-btn" data-page="scanner" onclick="needPin('bouncer','scanner',this)">Scan</button>
+      <button class="tab-btn" data-page="admin" onclick="needPin('admin','admin',this)">Admin</button>
+      <button class="tab-btn" data-page="guestlist" onclick="needPin('admin','guestlist',this)">Guest List</button>
     </div>
   </nav>
 
+  <main>
   <!-- ═══ CHECK IN ═══ -->
-  <div id="page-checkin" class="page active">
+  <section id="page-checkin" class="page active" aria-labelledby="hdr-club">
     <div class="sh">
-      <h1 id="hdr-club">VOIDCLUB</h1>
+      <h1 id="hdr-club">TICKLED PINK</h1>
       <p id="hdr-event">Secure your entry pass</p>
     </div>
 
-    <div id="ban-closed" class="cban" style="display:none">
-      <h2>🚫 DOORS CLOSED</h2>
-      <p id="ban-closed-msg" style="color:var(--muted);margin-top:0.5rem"></p>
+    <div id="ban-closed" class="cban" style="display:none" role="status">
+      <div class="cban-ico"><svg><use href="#i-clock"/></svg></div>
+      <h2>Doors closed</h2>
+      <p id="ban-closed-msg"></p>
     </div>
-    <div id="ban-full" class="cban" style="display:none">
-      <h2>🚫 AT CAPACITY</h2>
-      <p style="color:var(--muted);margin-top:0.5rem">Venue is full tonight. No more entries.</p>
+    <div id="ban-full" class="cban" style="display:none" role="status">
+      <div class="cban-ico"><svg><use href="#i-ban"/></svg></div>
+      <h2>At capacity</h2>
+      <p>The venue is full tonight. Registration is closed.</p>
     </div>
 
     <div id="checkin-body">
-      <div class="prg">
+      <div class="prg" aria-hidden="true">
         <div class="ps active" id="pr1"></div>
         <div class="ps" id="pr2"></div>
         <div class="ps" id="pr3"></div>
         <div class="ps" id="pr4"></div>
       </div>
+      <p class="step-lbl" id="step-lbl">Step 1 of 4 · Your details</p>
 
       <!-- Step 1 -->
       <div id="s1">
-        <label style="margin-bottom:0.75rem;display:block">1. Select Entry Type</label>
-        <div class="etype-grid">
-          <div class="ecard" id="et-single" onclick="setEntryType('single')">
-            <div class="eico"><span class="male">♂</span> <span style="font-size:1.2rem;color:var(--muted)">/</span> <span class="female">♀</span></div>
+        <div class="lbl" id="etype-lbl">Entry type</div>
+        <div class="etype-grid" role="radiogroup" aria-labelledby="etype-lbl">
+          <button type="button" class="ecard" id="et-single" role="radio" aria-checked="false" onclick="setEntryType('single')">
+            <div class="eico" aria-hidden="true"><span class="male">♂</span><span class="eslash">/</span><span class="female">♀</span></div>
             <div class="elbl">Single</div>
-            <div class="esub">1 Person</div>
-          </div>
-          <div class="ecard" id="et-couple" onclick="setEntryType('couple')">
-            <div class="eico"><span class="female">♀</span><span class="male">♂</span></div>
+            <div class="esub">1 person</div>
+          </button>
+          <button type="button" class="ecard" id="et-couple" role="radio" aria-checked="false" onclick="setEntryType('couple')">
+            <div class="eico" aria-hidden="true"><span class="female">♀</span><span class="male">♂</span></div>
             <div class="elbl">Couple</div>
-            <div class="esub">2 People</div>
-          </div>
-          <div class="ecard" id="et-group" onclick="setEntryType('group')" style="display:flex;flex-direction:column;justify-content:center;align-items:center">
+            <div class="esub">2 people</div>
+          </button>
+          <button type="button" class="ecard" id="et-group" role="radio" aria-checked="false" onclick="setEntryType('group')">
+            <div class="eico" aria-hidden="true"><span class="female">♀</span><span class="male">♂</span><span class="female">♀</span></div>
             <div class="elbl">Group</div>
-            <div class="esub">3+ People</div>
-          </div>
+            <div class="esub" id="et-group-sub">3+ people</div>
+          </button>
         </div>
+        <p class="tm hint" id="etype-hint">Choose how many people are coming to start.</p>
 
         <div id="gsize-wrap" class="gsize-wrap">
           <div class="card">
-            <label>How many people in your group?</label>
-            <div class="row">
-              <input id="gsize-val" type="number" min="3" placeholder="e.g. 4" oninput="updateGSize(this.value)" style="font-size:1.1rem;text-align:center">
+            <label for="gsize-val">How many people in your group?</label>
+            <div class="stepper">
+              <button type="button" class="key-sm" aria-label="Fewer people" onclick="stepGSize(-1)">−</button>
+              <input id="gsize-val" type="number" inputmode="numeric" min="3" value="3" oninput="updateGSize(this.value)">
+              <button type="button" class="key-sm" aria-label="More people" onclick="stepGSize(1)">+</button>
             </div>
+            <p class="tm hint" id="gsize-hint"></p>
           </div>
         </div>
 
         <div id="checkin-details">
           <div class="card">
-            <div class="alert err" id="s1-err"></div>
-            <div class="field"><label>Full Name</label><input id="fn" type="text" placeholder="Your name"
-                autocomplete="name" onkeydown="if(event.key==='Enter') s1next()"></div>
-            <div class="field"><label>WhatsApp Number</label><input id="fw" type="tel" maxlength="10"
-                placeholder="10-digit" oninput="this.value=this.value.replace(/\D/g,'')"
-                onkeydown="if(event.key==='Enter') s1next()"></div>
-            <div class="field"><label>Aadhaar Number</label><input id="fa" type="text" maxlength="14"
-                placeholder="XXXX XXXX XXXX" oninput="fmtAadhar(this)" onkeydown="if(event.key==='Enter') s1next()"></div>
+            <div class="alert err" id="s1-err" role="alert"></div>
+            <div class="field"><label for="fn">Full name</label><input id="fn" type="text" placeholder="As on your ID"
+                autocomplete="name" oninput="syncYou()" onkeydown="if(event.key==='Enter') s1next()"></div>
+            <div class="field"><label for="fw">WhatsApp number</label><input id="fw" type="tel" inputmode="numeric" maxlength="10"
+                placeholder="10-digit mobile" autocomplete="tel-national" oninput="this.value=this.value.replace(/\D/g,'')"
+                onkeydown="if(event.key==='Enter') s1next()"><p class="tm hint">Your pass is sent here.</p></div>
+            <div class="field"><label for="fa">Aadhaar number</label><input id="fa" type="text" inputmode="numeric" maxlength="14"
+                placeholder="XXXX XXXX XXXX" autocomplete="off" oninput="fmtAadhar(this)" onkeydown="if(event.key==='Enter') s1next()"></div>
             <input id="fp" type="hidden" value="1">
             <div class="field" id="age-wrap"></div>
             <button class="btn" id="s1-btn" onclick="s1next()">Continue →</button>
@@ -1342,404 +1487,412 @@
 
       <!-- Step 2 -->
       <div id="s2" style="display:none">
-        <div class="tgrid" id="tgrid"></div>
-        <div id="glvbox" style="display:none" class="card">
-          <div class="alert wrn show">Guest List — enter exact name AND WhatsApp number as registered</div>
-          <div class="field"><label>Registered WhatsApp</label><input id="glw" type="tel" maxlength="10"
-              placeholder="10-digit" oninput="this.value=this.value.replace(/\D/g,'')"></div>
-          <div class="field"><label>Full Name on Guest List</label><input id="gln" type="text"
-              placeholder="Exact spelling"></div>
-          <div class="alert err" id="gl-err"></div>
-          <div class="alert ok" id="gl-ok"></div>
-          <button class="btn out sm" onclick="verifyGL()">Verify</button>
+        <div class="lbl" id="tkt-lbl">Choose your ticket</div>
+        <div class="tgrid" id="tgrid" role="radiogroup" aria-labelledby="tkt-lbl"></div>
+        <div id="glvbox" style="display:none" class="glv" aria-live="polite">
+          <div id="gl-status"></div>
         </div>
-        <button class="btn mt2" onclick="s2next()">Proceed to Payment →</button>
-        <button class="btn sec mt1" onclick="gotoStep(1)">← Back</button>
+        <div class="alert err" id="s2-err" role="alert"></div>
+        <button class="btn mt2" id="s2-btn" onclick="s2next()">Continue →</button>
+        <button class="btn sec mt1" onclick="gotoStep(1)">← Edit details</button>
       </div>
 
       <!-- Step 3 -->
       <div id="s3" style="display:none">
         <div class="card tc">
           <p class="tm" style="margin-bottom:0.5rem">Amount due</p>
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:3rem;color:var(--accent2)" id="pay-amt">₹500</div>
+          <div class="pay-amt" id="pay-amt">₹500</div>
           <p class="tm mt1" id="pay-desc">—</p>
-          <p style="font-size:0.82rem;color:var(--accent2);margin-top:0.3rem;font-weight:600" id="pay-brk"></p>
-          <button class="btn mt2" onclick="openPay()">Pay Now →</button>
-          <button class="btn sec mt1" onclick="gotoStep(2)">← Back</button>
+          <p class="pay-brk" id="pay-brk"></p>
+          <div class="alert err mt2" id="s3-err" role="alert" style="text-align:left"></div>
+          <button class="btn mt2" id="pay-btn" onclick="startCheckout()">Pay now →</button>
+          <button class="btn sec mt1" id="pay-back" onclick="gotoStep(2)">← Back</button>
         </div>
-        <div class="wanote">📱 QR entry pass sent to WhatsApp after payment</div>
+        <div class="wanote">Your QR entry pass is sent to WhatsApp right after payment.</div>
       </div>
 
       <!-- Step 4 -->
       <div id="s4" style="display:none">
-        <div class="alert ok show">✅ Payment confirmed! Generating your pass…</div>
-        <div id="pass-loading" style="text-align:center;padding:2rem">
-          <div class="qr-spinner" style="margin:0 auto 0.75rem"></div>
-          <p class="tm">Generating entry pass…</p>
-        </div>
-        <div id="pass-ready" style="display:none">
-          <div class="alert ok show" id="wa-sent-msg">✅ Pass sent to WhatsApp</div>
-          <div class="pcard">
-            <div class="ph">
-              <div class="pclub" id="p-club">VOIDCLUB</div>
-              <div class="plbl" id="p-evname">ENTRY PASS</div>
-            </div>
-            <div class="pbody">
-              <div class="pdet">
-                <div class="pr">
-                  <div class="pk">Name</div>
-                  <div class="pv" id="p-name">—</div>
-                </div>
-                <div class="pr">
-                  <div class="pk">Type</div>
-                  <div class="pv" id="p-type">—</div>
-                </div>
-                <div class="pr">
-                  <div class="pk">Party</div>
-                  <div class="pv" id="p-party">—</div>
-                </div>
-                <div class="pr">
-                  <div class="pk">Paid</div>
-                  <div class="pv" id="p-paid">—</div>
-                </div>
-                <div class="pr">
-                  <div class="pk">Valid</div>
-                  <div class="pv" id="p-valid">—</div>
-                </div>
-              </div>
-              <div>
-                <div class="ptok" id="p-tok">—<small>TOKEN</small></div>
-              </div>
-            </div>
-            <div style="padding:1rem 1.5rem 1.5rem;display:flex;justify-content:center">
-              <div id="pass-qr"></div>
-            </div>
-            <div class="pfooter">Show QR at entrance · Valid tonight only · ID check required</div>
+        <div class="alert ok show" id="s4-head" role="status">Payment confirmed</div>
+        <div class="pcard">
+          <div class="ph">
+            <div class="pclub" id="p-club">TICKLED PINK</div>
+            <div class="plbl" id="p-evname">ENTRY PASS</div>
           </div>
-          <div class="wanote mt2">📲 Also sent to WhatsApp. Screenshot or keep chat open at the door.</div>
-          <button class="btn out mt2" id="resend-btn" onclick="resendWA()" data-token="">↩ Resend to WhatsApp</button>
-          <button class="btn sec mt1" onclick="resetCI()">← New Check-In</button>
+          <div class="ptok-row">
+            <div class="ptok" id="p-tok">—</div>
+            <small>Entry token</small>
+          </div>
+          <div class="pqr-wrap">
+            <div id="pass-qr">
+              <div class="qr-spinner" id="qr-spin"></div>
+              <img id="qr-img" alt="" width="200" height="200" style="display:none">
+            </div>
+          </div>
+          <div class="pbody">
+            <div class="pr"><div class="pk">Name</div><div class="pv" id="p-name">—</div></div>
+            <div class="pr"><div class="pk">Type</div><div class="pv" id="p-type">—</div></div>
+            <div class="pr"><div class="pk">Party</div><div class="pv" id="p-party">—</div></div>
+            <div class="pr"><div class="pk">Paid</div><div class="pv" id="p-paid">—</div></div>
+            <div class="pr wide"><div class="pk">Valid</div><div class="pv" id="p-valid">—</div></div>
+          </div>
+          <div class="pfooter">Show this QR at the entrance · Tonight only · Photo ID required</div>
         </div>
+        <div class="alert ok show mt2" id="wa-sent-msg" role="status">Pass sent to WhatsApp</div>
+        <button class="btn out" id="resend-btn" onclick="resendWA()" data-token="">Resend to WhatsApp</button>
+        <button class="btn sec mt1" onclick="resetCI()">New check-in</button>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- ═══ SCANNER ═══ -->
-  <div id="page-scanner" class="page">
-    <div class="sh">
-      <h1>SCAN</h1>
-      <p>Bouncer entry verification</p>
+  <section id="page-scanner" class="page" aria-labelledby="scan-h">
+    <div class="sh sh-row">
+      <div>
+        <h1 id="scan-h">SCAN</h1>
+        <p>Bouncer entry verification</p>
+      </div>
+      <div class="wbadge" id="wbadge" role="status">
+        <div class="wdot" id="wdot"></div><span id="wlbl">Checking…</span>
+      </div>
     </div>
-    <div class="wbadge" id="wbadge">
-      <div class="wdot" id="wdot"></div><span id="wlbl">Checking…</span>
+
+    <div class="card scan-card">
+      <label for="mtok">Pass token</label>
+      <div class="row">
+        <input id="mtok" class="tok-input f1" type="text" placeholder="e.g. A3K9X2" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"
+          oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" onkeydown="if(event.key==='Enter') manualV()">
+        <button class="btn sm" id="mtok-btn" onclick="manualV()">Verify</button>
+      </div>
+
+      <div id="scan-res" aria-live="assertive">
+        <div class="sres green" id="r-ok">
+          <div class="bico"><svg><use href="#i-check"/></svg></div>
+          <div class="sverdict">Let in</div>
+          <div class="sname" id="r-ok-name">—</div>
+          <div class="sdet" id="r-ok-det">—</div>
+          <div class="snote">Check photo ID matches this name</div>
+        </div>
+        <div class="sres yellow" id="r-reentry">
+          <div class="bico"><svg><use href="#i-repeat"/></svg></div>
+          <div class="sverdict">Re-entry</div>
+          <div class="sname" id="r-re-name">—</div>
+          <div class="sdet" id="r-re-det">—</div>
+        </div>
+        <div class="sres yellow" id="r-dup">
+          <div class="bico"><svg><use href="#i-alert"/></svg></div>
+          <div class="sverdict">Already scanned</div>
+          <div class="sname" id="r-dup-name">—</div>
+          <div class="sdet" id="r-dup-det">—</div>
+          <div class="snote">Guest stepped out? Turn on Re-entry mode and scan again.</div>
+        </div>
+        <div class="sres red" id="r-fail">
+          <div class="bico"><svg><use href="#i-x"/></svg></div>
+          <div class="sverdict" id="r-fail-title">Invalid token</div>
+          <div class="sname" id="r-fail-name"></div>
+          <div class="sdet" id="r-fail-msg">Not found in the system. Do not admit.</div>
+        </div>
+        <div class="sres red" id="r-banned">
+          <div class="bico"><svg><use href="#i-ban"/></svg></div>
+          <div class="sverdict">Banned — deny entry</div>
+          <div class="sname" id="r-ban-name">—</div>
+          <div class="sdet">This guest was kicked out tonight. Do not admit.</div>
+        </div>
+        <div class="sres red" id="r-closed">
+          <div class="bico"><svg><use href="#i-clock"/></svg></div>
+          <div class="sverdict">Doors closed</div>
+          <div class="sdet" id="r-closed-msg">Outside the entry window</div>
+        </div>
+        <div class="sres red" id="r-exp">
+          <div class="bico"><svg><use href="#i-clock"/></svg></div>
+          <div class="sverdict">Expired pass</div>
+          <div class="sdet" id="r-exp-det">—</div>
+        </div>
+        <div class="alert err" id="scan-err" role="alert"></div>
+      </div>
     </div>
+
     <div class="retog">
       <div>
-        <div style="font-weight:600;font-size:0.9rem">Re-Entry Mode</div>
-        <div style="font-size:0.75rem;color:var(--muted)">Allow already-scanned tokens (guest stepped out)</div>
+        <div class="retog-t" id="re-lbl">Re-entry mode</div>
+        <div class="retog-s">Admit already-scanned passes (guest stepped out)</div>
       </div>
-      <label class="tsw"><input type="checkbox" id="re-tog" onchange="reentryMode=this.checked;hideRes()"><span
+      <label class="tsw"><input type="checkbox" id="re-tog" aria-labelledby="re-lbl" onchange="reentryMode=this.checked;hideRes()"><span
           class="tsl"></span></label>
     </div>
-    <div class="swrap">
+
+    <div class="swrap" id="swrap">
       <video id="scvid" autoplay muted playsinline></video>
       <div class="sovl">
         <div class="sbox2"></div>
       </div>
       <div class="scan-engine" id="scan-engine-lbl">—</div>
     </div>
-    <button class="btn out" id="cam-btn" onclick="toggleCam()">Start Camera</button>
-    <div class="div"></div>
-    <p class="tm tc" style="margin-bottom:0.75rem;font-size:0.8rem">OR enter token manually</p>
-    <div class="row">
-      <input id="mtok" type="text" placeholder="6-char token e.g. A3K9X2" maxlength="6" style="text-transform:uppercase"
-        oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter') manualV()" class="f1">
-      <button class="btn sm" onclick="manualV()">Verify</button>
-    </div>
-    <div class="sres green mt2" id="r-ok">
-      <div class="bico">✅</div>
-      <div class="sname" id="r-ok-name">—</div>
-      <div class="mt1" id="r-ok-det">—</div>
-      <div style="font-size:0.75rem;color:var(--muted);margin-top:0.5rem">⚠️ Verify photo ID matches this name before
-        entry</div>
-    </div>
-    <div class="sres yellow mt2" id="r-reentry">
-      <div class="bico">🔄</div>
-      <div class="sname" id="r-re-name">—</div>
-      <div class="mt1" id="r-re-det">—</div>
-      <div style="font-size:0.75rem;color:var(--accent2);margin-top:0.5rem">RE-ENTRY MODE ACTIVE</div>
-    </div>
-    <div class="sres red mt2" id="r-fail">
-      <div class="bico">❌</div>
-      <div class="sname">INVALID TOKEN</div>
-      <div class="tm mt1">Not found in system</div>
-    </div>
-    <div class="sres red mt2" id="r-closed">
-      <div class="bico">🚫</div>
-      <div class="sname">DOORS CLOSED</div>
-      <div class="tm mt1" id="r-closed-msg">Outside entry window</div>
-    </div>
-    <div class="sres red mt2" id="r-exp">
-      <div class="bico">📅</div>
-      <div class="sname">EXPIRED PASS</div>
-      <div class="tm mt1" id="r-exp-det">—</div>
-    </div>
-    <div class="sres yellow mt2" id="r-dup">
-      <div class="bico">⚠️</div>
-      <div class="sname">ALREADY SCANNED</div>
-      <div class="tm mt1" id="r-dup-det">—</div>
-    </div>
-  </div>
+    <div class="alert err" id="cam-err" role="alert"></div>
+    <button class="btn out" id="cam-btn" onclick="toggleCam()"><svg class="ico"><use href="#i-cam"/></svg><span>Scan QR with camera</span></button>
+  </section>
 
   <!-- ═══ ADMIN ═══ -->
-  <div id="page-admin" class="page wide">
-    <div class="sh" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+  <section id="page-admin" class="page wide" aria-labelledby="admin-h">
+    <div class="sh sh-row">
       <div>
-        <h1>DASHBOARD</h1>
-        <p>Live event overview</p>
+        <h1 id="admin-h">DASHBOARD</h1>
+        <p>Live event overview · <span id="adm-updated">loading…</span></p>
+      </div>
+      <div class="admin-actions">
+        <button class="btn sm sec" onclick="renderAdmin()">Refresh</button>
+        <button class="btn sm out" id="exp-btn" onclick="exportCSV(this)">Export CSV</button>
+        <button class="btn sm ybtn" onclick="clearEventData()">Clear tonight</button>
       </div>
     </div>
-    <div class="admin-actions">
-      <button class="btn sm out" onclick="exportCSV()">Export CSV</button>
-      <button class="btn sm ybtn" onclick="clearEventData()">🗑 Clear Event Data</button>
-      <button class="btn sm dbtn" style="border-color:var(--red);color:var(--red)" onclick="clearGLData()">🗑 Clear Guest List</button>
-    </div>
-    <div class="capwrap">
-      <div class="caplbl"><span>Venue Capacity</span><span id="cap-lbl">0 / 300</span></div>
-      <div class="capbar">
+    <div class="alert err" id="adm-err" role="alert"></div>
+    <div class="capwrap card">
+      <div class="caplbl"><span>Venue capacity</span><span id="cap-lbl">— / —</span></div>
+      <div class="capbar" role="progressbar" aria-label="Venue capacity used" aria-valuemin="0" aria-valuemax="100" id="cap-bar">
         <div class="capfill" id="cap-fill" style="width:0%"></div>
       </div>
+      <div class="caprem" id="cap-rem">&nbsp;</div>
     </div>
     <div class="sgrid">
-      <div class="sbox">
-        <div class="sv" id="st-in">0</div>
-        <div class="sl">People Inside</div>
-      </div>
-      <div class="sbox">
-        <div class="sv" id="st-vip">0</div>
-        <div class="sl">VIP</div>
-      </div>
-      <div class="sbox">
-        <div class="sv" id="st-gen">0</div>
-        <div class="sl">General</div>
-      </div>
-      <div class="sbox">
-        <div class="sv" id="st-gl">0</div>
-        <div class="sl">Guest List</div>
-      </div>
-      <div class="sbox">
-        <div class="sv" id="st-book">0</div>
-        <div class="sl">Bookings</div>
-      </div>
-      <div class="sbox">
-        <div class="sv" id="st-rev">₹0</div>
-        <div class="sl">Revenue</div>
-      </div>
-      <div class="sbox wb">
-        <div class="sv" id="st-dup">0</div>
-        <div class="sl">Flags</div>
-      </div>
-      <div class="sbox">
-        <div class="sv" id="st-wait">0</div>
-        <div class="sl">Yet to Enter</div>
-      </div>
+      <div class="sbox hero"><div class="sv" id="st-in">–</div><div class="sl">People inside</div></div>
+      <div class="sbox hero"><div class="sv" id="st-wait">–</div><div class="sl">Yet to enter</div></div>
+      <div class="sbox"><div class="sv" id="st-book">–</div><div class="sl">Bookings</div></div>
+      <div class="sbox"><div class="sv" id="st-rev">–</div><div class="sl">Revenue</div></div>
+      <div class="sbox"><div class="sv" id="st-vip">–</div><div class="sl">VIP</div></div>
+      <div class="sbox"><div class="sv" id="st-gen">–</div><div class="sl">General</div></div>
+      <div class="sbox"><div class="sv" id="st-gl">–</div><div class="sl">Guest list</div></div>
+      <div class="sbox wb"><div class="sv" id="st-dup">–</div><div class="sl">Duplicate flags</div></div>
     </div>
-    <div class="sr"><input id="s-inp" type="text" placeholder="Search name, token, WhatsApp…" oninput="renderTbl()">
+    <div class="sr">
+      <label for="s-inp" class="sr-only">Search guests</label>
+      <input id="s-inp" type="search" placeholder="Search name, token, WhatsApp…" oninput="debouncedTbl()">
     </div>
     <div class="tw">
-      <table>
+      <table class="rtable">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Name</th>
-            <th>WhatsApp</th>
-            <th>Aadhaar</th>
-            <th>Type</th>
-            <th>Party</th>
-            <th>Paid</th>
-            <th>Time</th>
-            <th>Status</th>
-            <th>Actions</th>
+            <th>Token</th><th>Name</th><th>WhatsApp</th><th>Aadhaar</th><th>Type</th><th>Party</th><th>Paid</th><th>Booked</th><th>Status</th><th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
-        <tbody id="atbl"></tbody>
+        <tbody id="atbl"><tr class="empty"><td colspan="10">Loading guests…</td></tr></tbody>
       </table>
     </div>
-  </div>
+    <div class="danger-zone">
+      <span class="tm">Guest list data lives on the Guest List tab.</span>
+      <button class="btn sm dbtn" onclick="clearGLData()">Clear guest list</button>
+    </div>
+  </section>
 
   <!-- ═══ GUEST LIST ═══ -->
-  <div id="page-guestlist" class="page wide">
-    <div class="sh" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+  <section id="page-guestlist" class="page wide" aria-labelledby="gl-h">
+    <div class="sh sh-row">
       <div>
-        <h1>GUEST LIST</h1>
-        <p>Pre-approved · <span id="gl-cnt">0</span> added · <span id="gl-cin">0</span> checked in</p>
+        <h1 id="gl-h">GUEST LIST</h1>
+        <p>Pre-approved · <span id="gl-cnt">0</span> entries · <span id="gl-cin">0</span> registered</p>
       </div>
-      <div style="display:flex;gap:0.5rem;align-items:center">
-        <button class="btn sm out" onclick="exportGL()">Export CSV</button>
-        <button class="btn sm dbtn" style="padding:0.6rem 0.8rem;font-size:0.75rem" onclick="clearGLData()">🗑 Clear List</button>
+      <div class="admin-actions">
+        <button class="btn sm out" onclick="exportGL(this)">Export CSV</button>
+        <button class="btn sm dbtn" onclick="clearGLData()">Clear list</button>
       </div>
     </div>
     <div class="card">
-      <p class="tm" style="margin-bottom:0.75rem;font-size:0.82rem">Both name AND WhatsApp must match exactly at
-        check-in</p>
-      <div
-        style="display:grid;grid-template-columns:1fr 1fr 80px auto;gap:0.5rem;margin-bottom:0.75rem;align-items:end">
-        <div><label>Full Name</label><input id="gl-nm" type="text" placeholder="Guest name"></div>
-        <div><label>WhatsApp</label><input id="gl-wa" type="tel" maxlength="10" placeholder="10-digit"
-            oninput="this.value=this.value.replace(/\D/g,'')"></div>
-        <div><label>Party</label><input id="gl-ps" type="number" min="1" max="30" step="1" value="1" placeholder="1" oninput="watchGLParty()">
+      <p class="tm" style="margin-bottom:0.9rem">Guests register with this exact name and WhatsApp number and skip payment.</p>
+      <div class="glform">
+        <div><label for="gl-nm">Full name</label><input id="gl-nm" type="text" placeholder="Guest name" onkeydown="if(event.key==='Enter') addGL()"></div>
+        <div><label for="gl-wa">WhatsApp</label><input id="gl-wa" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit"
+            oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter') addGL()"></div>
+        <div><label for="gl-ps">Party</label><input id="gl-ps" type="number" inputmode="numeric" min="1" max="30" step="1" value="1" oninput="watchGLParty()">
         </div>
-        <button class="btn sm" style="align-self:end" onclick="addGL()">Add</button>
+        <button class="btn sm" id="gl-add-btn" onclick="addGL()">Add guest</button>
       </div>
-      <div id="gl-extra-names" style="display:none;margin-top:1rem;padding-top:1rem;border-top:1px dashed var(--border)">
-        <label style="color:var(--accent);margin-bottom:0.75rem">Additional Guest Names</label>
-        <div id="gl-names-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem"></div>
+      <div id="gl-extra-names" style="display:none">
+        <label>Additional guest names <span class="tm">(optional)</span></label>
+        <div id="gl-names-grid" class="gl-names-grid"></div>
       </div>
-      <div class="alert err" id="gl-add-err"></div>
+      <div class="alert err mt2" id="gl-add-err" role="alert"></div>
     </div>
     <div class="tw">
-      <table>
+      <table class="rtable">
         <thead>
-          <tr>
-            <th>#</th>
-            <th>Name</th>
-            <th>WhatsApp</th>
-            <th>Party Allowed</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
+          <tr><th>#</th><th>Name</th><th>WhatsApp</th><th>Party</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
         </thead>
-        <tbody id="gltbl"></tbody>
+        <tbody id="gltbl"><tr class="empty"><td colspan="6">Loading guest list…</td></tr></tbody>
       </table>
     </div>
-  </div>
+  </section>
+  </main>
 
   <!-- ═══ PIN ═══ -->
-  <div class="pin-ov" id="pin-ov" style="display:none">
-    <div class="pin-box">
-      <h2 id="pin-title">🔒 ACCESS</h2>
+  <div class="pin-ov" id="pin-ov" style="display:none" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+    <div class="pin-box" id="pin-box">
+      <h2 id="pin-title">ACCESS</h2>
       <p id="pin-sub">Enter PIN to continue</p>
-      <div class="pdots">
+      <div class="pdots" aria-hidden="true">
         <div class="pd" id="pd0"></div>
         <div class="pd" id="pd1"></div>
         <div class="pd" id="pd2"></div>
         <div class="pd" id="pd3"></div>
       </div>
-      <div class="alert err" id="pin-err" style="margin-bottom:1rem;display:none"></div>
+      <div class="alert err" id="pin-err" role="alert"></div>
       <div class="pkpad">
-        <div class="key" onclick="pk('1')">1</div>
-        <div class="key" onclick="pk('2')">2</div>
-        <div class="key" onclick="pk('3')">3</div>
-        <div class="key" onclick="pk('4')">4</div>
-        <div class="key" onclick="pk('5')">5</div>
-        <div class="key" onclick="pk('6')">6</div>
-        <div class="key" onclick="pk('7')">7</div>
-        <div class="key" onclick="pk('8')">8</div>
-        <div class="key" onclick="pk('9')">9</div>
-        <div class="key del" onclick="pdel()">⌫</div>
-        <div class="key" onclick="pk('0')">0</div>
-        <div class="key" onclick="pcancel()" style="color:var(--muted)">✕</div>
+        <button type="button" class="key" onclick="pk('1')">1</button>
+        <button type="button" class="key" onclick="pk('2')">2</button>
+        <button type="button" class="key" onclick="pk('3')">3</button>
+        <button type="button" class="key" onclick="pk('4')">4</button>
+        <button type="button" class="key" onclick="pk('5')">5</button>
+        <button type="button" class="key" onclick="pk('6')">6</button>
+        <button type="button" class="key" onclick="pk('7')">7</button>
+        <button type="button" class="key" onclick="pk('8')">8</button>
+        <button type="button" class="key" onclick="pk('9')">9</button>
+        <button type="button" class="key del" aria-label="Delete digit" onclick="pdel()">⌫</button>
+        <button type="button" class="key" onclick="pk('0')">0</button>
+        <button type="button" class="key cancel" aria-label="Cancel" onclick="pcancel()">Cancel</button>
       </div>
     </div>
   </div>
 
   <!-- ═══ KICK-OUT REASON MODAL ═══ -->
-  <div id="ko-modal"
-    style="display:none;position:fixed;inset:0;background:rgba(4,4,12,0.75);backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);z-index:400;align-items:center;justify-content:center">
-    <div
-      style="background:rgba(255,255,255,0.07);backdrop-filter:blur(40px) saturate(200%);-webkit-backdrop-filter:blur(40px) saturate(200%);border:1px solid rgba(255,255,255,0.14);box-shadow:0 20px 60px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.12);border-radius:24px;padding:2rem;width:340px;max-width:90vw">
-      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:var(--red);margin-bottom:0.4rem">⛔ Kick Out
-      </h2>
-      <p style="color:var(--muted);font-size:0.85rem;margin-bottom:1.2rem">Token: <span id="ko-tok"
-          style="color:var(--accent2);font-family:'Bebas Neue',sans-serif;letter-spacing:0.1em"></span></p>
-      <label>Reason</label>
-      <input id="ko-reason" type="text" placeholder="e.g. Intoxicated, Fighting, No ID…" style="margin-bottom:1rem"
+  <div id="ko-modal" class="modal-ov" style="display:none" role="dialog" aria-modal="true" aria-labelledby="ko-title">
+    <div class="modal-box">
+      <h2 id="ko-title" class="modal-h">Kick out guest</h2>
+      <p class="tm" style="margin-bottom:1.2rem"><span id="ko-name"></span> · Token <span id="ko-tok" class="tokfont"></span><br>Their pass will be banned for re-entry tonight.</p>
+      <label for="ko-reason">Reason</label>
+      <input id="ko-reason" type="text" placeholder="e.g. Intoxicated, fighting, no ID" style="margin-bottom:1rem"
         onkeydown="if(event.key==='Enter')koConfirm();if(event.key==='Escape')koCancel()">
-      <div class="alert err" id="ko-err" style="display:none;margin-bottom:1rem"></div>
-      <div style="display:flex;gap:0.5rem">
-        <button class="btn dbtn" onclick="koConfirm()" id="ko-btn">Confirm Kick Out</button>
-        <button class="btn sec" style="width:auto;padding:0.9rem 1.2rem" onclick="koCancel()">Cancel</button>
+      <div class="alert err" id="ko-err" role="alert"></div>
+      <div class="modal-actions">
+        <button class="btn sec" onclick="koCancel()">Cancel</button>
+        <button class="btn dbtn solid" onclick="koConfirm()" id="ko-btn">Kick out</button>
       </div>
     </div>
   </div>
 
-  <!-- ═══════════════════════════════
-       SCRIPTS — API-based
-  ═══════════════════════════════ -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script>
-    // ── CONFIG (loaded from server) ──
+    // ── STATE ──
     let CFG = {};
     let authToken = '';
     let authRole = '';
     let selTkt = null, glOK = false, reentryMode = false;
-    let pendPin = null, pinBuf = '';
+    let pendPin = null, pinBuf = '', pinBusy = false, pinReturnFocus = null;
     let camStream = null, camActive = false, camInterval = null;
-    let s1Busy = false;
-    let pendingCheckin = null; // stores form data during payment
+    let pendingCheckin = null;   // step-1 form data, kept through payment
+    let paidOrder = null;        // verified order not yet redeemed (lets a failed check-in retry without paying twice)
+    let payBusy = false, scanBusy = false;
+    let curStep = 1;
+    let adminTimer = null, searchTimer = null, adminLoaded = false;
+    let lastWaStatus = null;
+    const $ = id => document.getElementById(id);
 
-    // -- PIN Keyboard Support --
-    document.addEventListener('keydown', (e) => {
-      const pinOv = document.getElementById('pin-ov');
-      if (pinOv && pinOv.style.display !== 'none') {
-        if (e.key >= '0' && e.key <= '9') pk(e.key);
-        else if (e.key === 'Backspace') pdel();
-        else if (e.key === 'Escape') pcancel();
-      }
-    });
-
-    // ── API Helper ──
+    // ── API helper ──
     async function api(url, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
       if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-      const resp = await fetch(url, { ...opts, headers });
+      let resp;
+      try {
+        resp = await fetch(url, { ...opts, headers });
+      } catch (_) {
+        throw { status: 0, error: 'No connection — check your internet and try again.' };
+      }
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) throw { status: resp.status, ...data };
       return data;
     }
 
+    // ── UI helpers ──
+    function showAlert(id, msg, kind) {
+      const el = $(id); if (!el) return;
+      el.textContent = msg;
+      if (kind) el.className = 'alert ' + kind;
+      el.classList.add('show');
+    }
+    function hideAlert(id) { const el = $(id); if (el) el.classList.remove('show'); }
+    function setBusy(btn, busy, label) {
+      if (!btn) return;
+      if (busy) { btn.dataset.label = btn.dataset.label || btn.innerHTML; btn.disabled = true; btn.classList.add('loading'); btn.setAttribute('aria-busy', 'true'); if (label) btn.textContent = label; }
+      else { btn.disabled = false; btn.classList.remove('loading'); btn.removeAttribute('aria-busy'); if (btn.dataset.label) { btn.innerHTML = btn.dataset.label; delete btn.dataset.label; } }
+    }
+    let toastTimer = null;
+    function toast(msg, kind = 'ok') {
+      const t = $('toast');
+      t.textContent = msg; t.className = 'toast show ' + kind;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3800);
+    }
+    function tabBtn(page) { return document.querySelector(`.tab-btn[data-page="${page}"]`); }
+    // 401 / expired session → ask for the PIN again. Returns true when handled.
+    function handleAuthError(e, role, page) {
+      if (e && (e.status === 401 || (e.status === 403 && e.error !== 'banned'))) {
+        authToken = ''; authRole = '';
+        toast('Session expired — enter the PIN again.', 'err');
+        needPin(role, page, tabBtn(page));
+        return true;
+      }
+      return false;
+    }
+
+    // -- PIN / modal keyboard support --
+    document.addEventListener('keydown', (e) => {
+      if ($('pin-ov').style.display !== 'none') {
+        if (e.key >= '0' && e.key <= '9') { e.preventDefault(); pk(e.key); }
+        else if (e.key === 'Backspace') { e.preventDefault(); pdel(); }
+        else if (e.key === 'Escape') pcancel();
+      } else if ($('ko-modal').style.display !== 'none' && e.key === 'Escape') koCancel();
+    });
+
     // ── INIT ──
-    window.onload = async () => {
+    window.addEventListener('load', async () => {
       try {
         CFG = await api('/api/auth/config');
       } catch (e) {
-        console.error('Failed to load config:', e);
-        CFG = { clubName: 'VOIDCLUB', eventName: '', maxCapacity: 300, maxPartySize: 5, devMode: true, doorsOpen: '21:00', doorsClose: '03:00', tickets: [] };
+        console.warn('Config unavailable, using defaults:', e && e.error);
+        CFG = { clubName: 'TICKLED PINK', eventName: '', maxCapacity: 300, maxPartySize: 5, devMode: false, doorsOpen: '21:00', doorsClose: '03:00', timezone: 'Asia/Kolkata', tickets: [] };
       }
-
-      document.getElementById('nav-logo').textContent = CFG.clubName;
-      document.getElementById('hdr-club').textContent = CFG.clubName;
-      document.getElementById('hdr-event').textContent = CFG.eventName || 'Secure your entry pass';
-      document.getElementById('p-club').textContent = CFG.clubName;
-      document.getElementById('p-evname').textContent = (CFG.eventName || '') + ' · ENTRY PASS';
+      $('nav-logo').textContent = CFG.clubName;
+      $('hdr-club').textContent = CFG.clubName;
+      document.title = CFG.clubName + ' — Entry';
+      $('hdr-event').textContent = CFG.eventName ? CFG.eventName + ' · Secure your entry pass' : 'Secure your entry pass';
+      $('p-club').textContent = CFG.clubName;
+      $('p-evname').textContent = (CFG.eventName ? CFG.eventName + ' · ' : '') + 'Entry pass';
+      $('gsize-val').max = CFG.maxPartySize;
+      $('gl-ps').max = CFG.maxPartySize;
+      $('et-group-sub').textContent = CFG.maxPartySize >= 3 ? '3–' + CFG.maxPartySize + ' people' : 'Unavailable';
+      if (CFG.maxPartySize < 3) $('et-group').disabled = true;
+      if (CFG.maxPartySize < 2) $('et-couple').disabled = true;
       buildAgeFields(); checkWindow(); updateBadge();
-      setInterval(updateBadge, 60000);
-      setInterval(checkWindow, 60000);
-    };
+      setInterval(() => { if (isActive('scanner')) updateBadge(); }, 60000);
+      setInterval(() => { if (isActive('checkin')) checkWindow(); }, 60000);
+    });
+
+    function isActive(page) { return $('page-' + page).classList.contains('active'); }
 
     // ── FORMATTERS ──
     function fmtAadhar(el) { let v = el.value.replace(/\D/g, '').slice(0, 12); el.value = v.replace(/(\d{4})(?=\d)/g, '$1 ').trim(); }
-    function validAadhar(r) { return /^\d{12}$/.test(r.replace(/\s/g, '')); }
     function rawAadhar(r) { return r.replace(/\s/g, ''); }
-    // Server only returns masked PII (wa_masked / aadhar_masked)
+    function validAadhar(r) { return /^[2-9]\d{11}$/.test(r); }
     function maskWA(g) { return g.wa_masked || '—'; }
     function maskAA(g) { return g.aadhar_masked || '—'; }
-    // Escape user-supplied text before inserting into innerHTML (prevents stored XSS in staff views)
     function esc(v) {
       return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
-    function fmtT(ts) { return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }); }
-
-    // ── ENTRY WINDOW ──
-    function venueMinutes() {
-      // Use the venue timezone (not the visitor's device timezone)
-      try {
-        const p = new Intl.DateTimeFormat('en-GB', { timeZone: CFG.timezone || 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-        const h = Number(p.find(x => x.type === 'hour').value), m = Number(p.find(x => x.type === 'minute').value);
-        return h * 60 + m;
-      } catch (e) { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+    function inr(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+    function people(n) { return n + (n === 1 ? ' person' : ' people'); }
+    // Times are shown in the venue timezone, not the device's
+    function fmtT(ts) {
+      if (!ts) return '—';
+      try { return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: CFG.timezone || 'Asia/Kolkata' }); }
+      catch (_) { return new Date(ts).toLocaleTimeString(); }
     }
 
+    // ── ENTRY WINDOW / AVAILABILITY ──
+    function venueMinutes() {
+      try {
+        const p = new Intl.DateTimeFormat('en-GB', { timeZone: CFG.timezone || 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+        return Number(p.find(x => x.type === 'hour').value) * 60 + Number(p.find(x => x.type === 'minute').value);
+      } catch (e) { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+    }
     function inWindow() {
+      if (!CFG.doorsOpen || !CFG.doorsClose) return true;
       const [oh, om] = CFG.doorsOpen.split(':').map(Number);
       const [ch, cm] = CFG.doorsClose.split(':').map(Number);
       const nowM = venueMinutes();
@@ -1753,63 +1906,63 @@
       let open = CFG.devMode ? true : inWindow();
       let full = false;
       try {
-        // Server is authoritative: entry window + capacity auto-close
-        const av = await api('/api/guests/availability');
+        const av = await api('/api/guests/availability'); // server is authoritative
         open = av.open; full = av.full;
-      } catch (e) { /* offline / DB down — fall back to client-side window check */ }
-      document.getElementById('ban-closed').style.display = !open ? 'block' : 'none';
-      document.getElementById('ban-full').style.display = open && full ? 'block' : 'none';
-      document.getElementById('checkin-body').style.display = open && !full ? 'block' : 'none';
-      if (!open) document.getElementById('ban-closed-msg').textContent = 'Doors open ' + CFG.doorsOpen + ' – ' + CFG.doorsClose;
+      } catch (e) { /* offline — fall back to the client-side window check */ }
+      // Never hide a guest's pass (step 4) or a payment in progress because the
+      // venue just filled up — the gate only applies before registration starts.
+      const gate = curStep === 1;
+      $('ban-closed').style.display = gate && !open ? 'block' : 'none';
+      $('ban-full').style.display = gate && open && full ? 'block' : 'none';
+      $('checkin-body').style.display = !gate || (open && !full) ? 'block' : 'none';
+      if (!open) $('ban-closed-msg').textContent = 'Registration opens with the doors, ' + CFG.doorsOpen + ' – ' + CFG.doorsClose + '.';
     }
 
-    function updateBadge() {
-      const open = CFG.doorsOpen ? inWindow() : true;
-      const dot = document.getElementById('wdot'), lbl = document.getElementById('wlbl');
-      if (!dot || !lbl) return;
-      dot.className = 'wdot' + (open ? '' : ' off');
-      lbl.textContent = open ? 'Doors open · ' + CFG.doorsOpen + '–' + CFG.doorsClose : 'Doors closed · Opens ' + CFG.doorsOpen;
+    async function updateBadge() {
+      let open = CFG.devMode || inWindow();
+      try { open = (await api('/api/guests/availability')).open; } catch (_) {}
+      $('wdot').className = 'wdot' + (open ? '' : ' off');
+      $('wlbl').textContent = CFG.devMode ? 'Dev mode · window not enforced'
+        : open ? 'Doors open · until ' + CFG.doorsClose : 'Doors closed · opens ' + CFG.doorsOpen;
     }
 
-    // ── ENTRY TYPE SELECTION ──
+    // ── ENTRY TYPE ──
     function setEntryType(type) {
-      document.querySelectorAll('.ecard').forEach(el => el.classList.remove('sel'));
-      document.getElementById('et-' + type).classList.add('sel');
-
-      const gWrap = document.getElementById('gsize-wrap');
-      const det = document.getElementById('checkin-details');
-      const fp = document.getElementById('fp');
-
-      if (type === 'single') {
+      document.querySelectorAll('.ecard').forEach(el => { el.classList.remove('sel'); el.setAttribute('aria-checked', 'false'); });
+      $('et-' + type).classList.add('sel'); $('et-' + type).setAttribute('aria-checked', 'true');
+      $('etype-hint').style.display = 'none';
+      hideAlert('s1-err');
+      const gWrap = $('gsize-wrap'), det = $('checkin-details');
+      if (type === 'single' || type === 'couple') {
         gWrap.style.display = 'none';
-        fp.value = '1';
+        $('fp').value = type === 'single' ? '1' : '2';
         buildAgeFields();
         det.style.display = 'block';
-      } else if (type === 'couple') {
-        gWrap.style.display = 'none';
-        fp.value = '2';
-        buildAgeFields();
-        det.style.display = 'block';
-      } else if (type === 'group') {
+      } else {
         gWrap.style.display = 'block';
-        det.style.display = 'none'; // hide until size is entered
-        document.getElementById('gsize-val').value = '';
-        document.getElementById('gsize-val').focus();
+        const v = Math.max(3, Math.min(parseInt($('gsize-val').value) || 3, CFG.maxPartySize));
+        $('gsize-val').value = v;
+        updateGSize(v);
       }
+    }
+
+    function stepGSize(d) {
+      const inp = $('gsize-val');
+      inp.value = Math.max(3, Math.min((parseInt(inp.value) || 3) + d, CFG.maxPartySize));
+      updateGSize(inp.value);
     }
 
     function updateGSize(val) {
-      const v = parseInt(val);
-      const det = document.getElementById('checkin-details');
-      const fp = document.getElementById('fp');
-
-      if (!v || v < 1) {
+      const v = parseInt(val), max = CFG.maxPartySize, det = $('checkin-details'), hint = $('gsize-hint');
+      if (!v || v < 3 || v > max) {
+        hint.textContent = !v ? 'Enter the number of people.' : v < 3 ? 'Groups are 3 or more — pick Single or Couple for fewer.' : 'Maximum party size is ' + max + '.';
+        hint.classList.add('bad');
         det.style.display = 'none';
         return;
       }
-
-      // Sync with hidden input
-      fp.value = v.toString();
+      hint.textContent = 'Everyone in the group must be 18+ and present with ID.';
+      hint.classList.remove('bad');
+      $('fp').value = String(v);
       buildAgeFields();
       det.style.display = 'block';
     }
@@ -1817,374 +1970,384 @@
     // ── NAV ──
     function gotoPage(id, btn) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('page-' + id).classList.add('active');
-      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
+      $('page-' + id).classList.add('active');
+      btn = btn || tabBtn(id);
+      if (btn) { btn.classList.add('active'); btn.setAttribute('aria-current', 'page'); }
       if (id !== 'scanner') stopCam();
-      if (id === 'admin') { renderStats(); renderTbl(); }
+      clearInterval(adminTimer); adminTimer = null;
+      if (id === 'admin') { adminLoaded = false; renderAdmin(); adminTimer = setInterval(() => { if (!document.hidden) renderAdmin(true); }, 15000); }
       if (id === 'guestlist') { renderGL(); }
-      if (id === 'scanner') { updateBadge(); hideRes(); }
+      if (id === 'scanner') { updateBadge(); hideRes(); setTimeout(() => $('mtok').focus(), 50); }
       if (id === 'checkin') { checkWindow(); }
+      window.scrollTo(0, 0);
     }
 
     function needPin(role, page, btn) {
-      // Always require PIN — no session bypass
+      // Staff pages always require the PIN — the session lives in memory only
       pendPin = { role, page, btn }; pinBuf = ''; updDots();
-      document.getElementById('pin-title').textContent = role === 'admin' ? '🔒 ADMIN ACCESS' : '🔒 BOUNCER ACCESS';
-      document.getElementById('pin-sub').textContent = role === 'admin' ? 'Enter Admin PIN' : 'Enter Bouncer PIN';
-      document.getElementById('pin-err').style.display = 'none';
-      document.getElementById('pin-ov').style.display = 'flex';
+      pinReturnFocus = document.activeElement;
+      $('pin-title').textContent = role === 'admin' ? 'ADMIN ACCESS' : 'BOUNCER ACCESS';
+      $('pin-sub').textContent = role === 'admin' ? 'Enter the 4-digit admin PIN' : 'Enter the 4-digit bouncer PIN';
+      hideAlert('pin-err');
+      $('pin-ov').style.display = 'flex';
+      setTimeout(() => document.querySelector('#pin-ov .key').focus(), 30);
     }
 
     // ── PIN (server-verified) ──
-    function pk(k) { if (pinBuf.length >= 4) return; pinBuf += k; updDots(); if (pinBuf.length === 4) setTimeout(chkPin, 100); }
+    function pk(k) { if (pinBusy || pinBuf.length >= 4) return; pinBuf += k; updDots(); if (pinBuf.length === 4) setTimeout(chkPin, 120); }
 
     async function chkPin() {
+      pinBusy = true;
+      $('pin-box').classList.add('checking');
       try {
-        const { token, role } = await api('/api/auth/verify', {
-          method: 'POST',
-          body: JSON.stringify({ pin: pinBuf })
-        });
-        
-        // Fix: Ensure the PIN used matches the requested role
-        // This ensures Admin PIN (1234) doesn't access Bouncer section and vice-versa if desired.
+        const { token, role } = await api('/api/auth/verify', { method: 'POST', body: JSON.stringify({ pin: pinBuf }) });
         const { page, btn, role: reqRole } = pendPin;
-        if (role !== reqRole) {
-          throw { error: 'Incorrect PIN for this section.' };
-        }
-
-        authToken = token;
-        authRole = role;
-        document.getElementById('pin-ov').style.display = 'none';
+        if (role !== reqRole) throw { error: 'That PIN is not for this section.' };
+        authToken = token; authRole = role;
+        $('pin-ov').style.display = 'none';
         gotoPage(page, btn);
       } catch (e) {
-        const err = document.getElementById('pin-err');
-        err.textContent = e.error || 'Incorrect PIN. Try again.';
-        err.style.display = 'block';
+        showAlert('pin-err', e.status === 429 ? (e.error || 'Too many attempts. Wait a minute.') : (e.error || 'Incorrect PIN. Try again.'));
+        const box = $('pin-box'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
         pinBuf = ''; updDots();
+      } finally {
+        pinBusy = false;
+        $('pin-box').classList.remove('checking');
       }
     }
 
-    function pdel() { pinBuf = pinBuf.slice(0, -1); updDots(); }
-    function pcancel() { document.getElementById('pin-ov').style.display = 'none'; }
-    function updDots() { for (let i = 0; i < 4; i++) document.getElementById('pd' + i).className = 'pd' + (i < pinBuf.length ? ' f' : ''); }
+    function pdel() { if (pinBusy) return; pinBuf = pinBuf.slice(0, -1); updDots(); }
+    function pcancel() {
+      $('pin-ov').style.display = 'none'; pinBuf = '';
+      if (pinReturnFocus && pinReturnFocus.focus) pinReturnFocus.focus();
+    }
+    function updDots() { for (let i = 0; i < 4; i++) $('pd' + i).className = 'pd' + (i < pinBuf.length ? ' f' : ''); }
 
-    // ── AGE FIELDS ──
+    // ── PARTY DETAILS ──
+    function syncYou() { const el = $('you-name'); if (el) el.textContent = $('fn').value.trim() || 'Your name (above)'; }
+
     function buildAgeFields() {
-      const sz = parseInt(document.getElementById('fp').value) || 1;
-      const w = document.getElementById('age-wrap');
+      const sz = parseInt($('fp').value) || 1;
+      const w = $('age-wrap');
+      // keep what was already typed when the party size changes
+      const prev = {};
+      w.querySelectorAll('input[id]').forEach(i => { prev[i.id] = i.value; });
       if (sz === 1) {
-        w.innerHTML = '<label>Your Age</label><input id="age0" type="number" min="18" max="99" step="1" placeholder="Must be 18+" oninput="if(this.value>99)this.value=99;" onkeydown="if(event.key===\'Enter\') s1next()">';
+        w.innerHTML = '<label for="age0">Your age</label><input id="age0" type="number" inputmode="numeric" min="18" max="99" step="1" placeholder="Must be 18+" onkeydown="if(event.key===\'Enter\') s1next()">';
       } else {
-        let html = `<label>Guest Details <span style="color:var(--accent)">· ALL must be 18+</span></label>
-        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.8rem">Provide names for your group members.</div>
-        <div style="display:flex;flex-direction:column;gap:0.75rem">`;
-
+        let html = `<div class="lbl">Party details <span class="accent">· everyone must be 18+</span></div>
+        <div class="party-list">`;
         for (let i = 0; i < sz; i++) {
-          const label = i === 0 ? 'You' : 'Guest ' + (i + 1);
-          html += `<div style="display:grid;grid-template-columns:1fr 80px;gap:0.5rem;align-items:end">
+          html += `<div class="party-row">
             <div>
-              <div style="font-size:0.68rem;color:var(--muted);margin-bottom:3px;text-transform:uppercase">${label} Name</div>
-              ${i === 0 ? `<input type="text" value="Primary Member" disabled style="opacity:0.6">` : `<input id="gname${i}" type="text" placeholder="Full Name" onkeydown="if(event.key==='Enter') s1next()">`}
+              <label class="mini" for="${i === 0 ? 'you-name' : 'gname' + i}">${i === 0 ? 'You' : 'Guest ' + (i + 1)}</label>
+              ${i === 0 ? `<div class="you-name" id="you-name"></div>` : `<input id="gname${i}" type="text" placeholder="Full name" autocomplete="off" onkeydown="if(event.key==='Enter') s1next()">`}
             </div>
             <div>
-              <div style="font-size:0.68rem;color:var(--muted);margin-bottom:3px;text-transform:uppercase">Age</div>
-              <input id="age${i}" type="number" min="18" max="99" step="1" placeholder="18+" oninput="if(this.value>99)this.value=99;" onkeydown="if(event.key==='Enter') s1next()">
+              <label class="mini" for="age${i}">Age</label>
+              <input id="age${i}" type="number" inputmode="numeric" min="18" max="99" step="1" placeholder="18+" onkeydown="if(event.key==='Enter') s1next()">
             </div>
           </div>`;
         }
-        html += `</div><div style="font-size:0.75rem;color:var(--muted);margin-top:0.8rem">⚠️ Any person under 18 = entire group denied</div>`;
+        html += `</div><p class="tm hint">If anyone is under 18, the whole party is refused.</p>`;
         w.innerHTML = html;
+        syncYou();
       }
+      Object.entries(prev).forEach(([id, v]) => { const el = $(id); if (el && el.tagName === 'INPUT') el.value = v; });
     }
 
     // ── STEP 1 ──
     function s1next() {
-      if (s1Busy) return;
-      const name = document.getElementById('fn').value.trim();
-      const wa = document.getElementById('fw').value.trim();
-      const aaRaw = rawAadhar(document.getElementById('fa').value);
-      const sz = parseInt(document.getElementById('fp').value) || 1;
-      const err = document.getElementById('s1-err');
-      err.classList.remove('show');
-      const E = (m) => { err.textContent = m; err.classList.add('show'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      const name = $('fn').value.trim();
+      const wa = $('fw').value.trim();
+      const aaRaw = rawAadhar($('fa').value);
+      const sz = parseInt($('fp').value) || 1;
+      hideAlert('s1-err');
+      const E = (m, field) => {
+        showAlert('s1-err', m);
+        const f = field && $(field);
+        if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); f.addEventListener('input', () => f.removeAttribute('aria-invalid'), { once: true }); }
+        $('s1-err').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      if (!name) return E('Enter your full name.', 'fn');
+      if (!/^\d{10}$/.test(wa)) return E('Enter a valid 10-digit WhatsApp number.', 'fw');
+      if (!/^\d{12}$/.test(aaRaw)) return E('Aadhaar must be 12 digits.', 'fa');
+      if (!validAadhar(aaRaw)) return E('That Aadhaar number isn’t valid — it can’t start with 0 or 1.', 'fa');
 
-      if (!name) return E('Enter your full name.');
-      if (wa.length !== 10) return E('Enter a valid 10-digit WhatsApp number.');
-      if (!validAadhar(aaRaw)) return E('Invalid Aadhaar — exactly 12 digits required.');
-
-      // Age & Name validation
       const guestDetails = [];
       for (let i = 0; i < sz; i++) {
-        const pName = i === 0 ? name : (document.getElementById('gname' + i)?.value || '').trim();
-        const pAgeRaw = document.getElementById('age' + i)?.value;
+        const who = i === 0 ? 'yourself' : 'guest ' + (i + 1);
+        const pName = i === 0 ? name : ($('gname' + i)?.value || '').trim();
+        const pAgeRaw = $('age' + i)?.value;
         const pAge = Number(pAgeRaw);
-
-        if (i > 0 && !pName) return E('Enter full name for Guest ' + (i + 1) + '.');
-        if (!pAgeRaw || !Number.isInteger(pAge) || pAge < 1) return E('Enter a valid age for ' + (i === 0 ? 'yourself' : 'Guest ' + (i + 1)) + '.');
-        if (pAge < 18) return E((i === 0 ? 'You' : 'Guest ' + (i + 1)) + ' must be 18+. Entire group denied.');
-        if (pAge > 99) return E('Age cannot exceed 99 for: ' + (i === 0 ? 'yourself' : 'Guest ' + (i + 1)) + '.');
-        
+        if (i > 0 && !pName) return E('Enter the full name of guest ' + (i + 1) + '.', 'gname' + i);
+        if (!pAgeRaw || !Number.isInteger(pAge) || pAge < 1) return E('Enter a valid age for ' + who + '.', 'age' + i);
+        if (pAge < 18) return E((i === 0 ? 'You' : 'Guest ' + (i + 1)) + ' must be 18 or older. The whole party is refused entry.', 'age' + i);
+        if (pAge > 99) return E('Enter a real age for ' + who + '.', 'age' + i);
         guestDetails.push({ name: pName, age: pAge });
       }
-
-      // Store form data for later
+      const prev = pendingCheckin;
       pendingCheckin = { name, wa, aadhar: aaRaw, party: sz, ages: guestDetails };
-
-      // Lock button briefly
-      s1Busy = true;
-      const btn = document.getElementById('s1-btn');
-      btn.classList.add('loading'); btn.disabled = true;
-      setTimeout(() => { s1Busy = false; btn.classList.remove('loading'); btn.disabled = false; }, 800);
-
+      // Details changed after paying → that payment can't be reused for a different booking
+      if (paidOrder && prev && (prev.wa !== wa || prev.party !== sz)) paidOrder = null;
       gotoStep(2);
     }
 
-    // ── TICKET GRID ──
+    // ── STEP 2: tickets ──
     function buildTGrid() {
-      const party = pendingCheckin?.party || parseInt(document.getElementById('fp')?.value) || 1;
-      if (!CFG.tickets) return;
-      document.getElementById('tgrid').innerHTML = CFG.tickets.map(t => `
-        <div class="topt" data-id="${t.id}" onclick="selTkt2('${t.id}')">
-          <div><div class="tn" style="color:${t.color}">${t.name}</div><div class="td2">${t.desc}</div></div>
-          <div style="text-align:right">
-            <div class="tp">₹${(t.price * party).toLocaleString('en-IN')}</div>
-            ${party > 1 ? `<div style="font-size:0.7rem;color:var(--muted)">${party}×₹${t.price}</div>` : ''}
-          </div>
-        </div>`).join('');
+      const party = pendingCheckin?.party || 1;
+      if (!CFG.tickets || !CFG.tickets.length) {
+        $('tgrid').innerHTML = '<div class="alert err show">Tickets could not be loaded. Refresh the page.</div>';
+        return;
+      }
+      $('tgrid').innerHTML = CFG.tickets.map(t => `
+        <button type="button" class="topt" role="radio" aria-checked="false" data-id="${esc(t.id)}" onclick="selTkt2('${esc(t.id)}')">
+          <span class="tleft"><span class="tn" style="color:${esc(t.color)}">${esc(t.name)}</span><span class="td2">${esc(t.desc)}</span></span>
+          <span class="tright">
+            <span class="tp">${t.price > 0 ? inr(t.price * party) : 'FREE'}</span>
+            ${party > 1 && t.price > 0 ? `<span class="tpx">${party} × ${inr(t.price)}</span>` : ''}
+          </span>
+        </button>`).join('');
+    }
+
+    function s2Label() {
+      if (!selTkt) return 'Continue →';
+      return selTkt.price * (pendingCheckin?.party || 1) > 0 ? 'Continue to payment →' : 'Get my pass →';
     }
 
     function selTkt2(id) {
       selTkt = CFG.tickets.find(t => t.id === id);
-      document.querySelectorAll('.topt').forEach(el => el.classList.toggle('sel', el.dataset.id === id));
-      document.getElementById('glvbox').style.display = id === 'guestlist' ? 'block' : 'none';
-      if (id !== 'guestlist') glOK = false;
+      document.querySelectorAll('.topt').forEach(el => { const on = el.dataset.id === id; el.classList.toggle('sel', on); el.setAttribute('aria-checked', String(on)); });
+      hideAlert('s2-err');
+      glOK = false;
+      $('glvbox').style.display = id === 'guestlist' ? 'block' : 'none';
+      $('s2-btn').textContent = s2Label();
+      if (id === 'guestlist') verifyGL();
     }
 
-    // ── GUEST LIST VERIFY (API) ──
+    // Guest list is matched on the name + WhatsApp from step 1 (the server checks the same pair)
     async function verifyGL() {
-      const wa = document.getElementById('glw').value.trim();
-      const name = document.getElementById('gln').value.trim();
-      const E = document.getElementById('gl-err'), OK = document.getElementById('gl-ok');
-      E.classList.remove('show'); OK.classList.remove('show');
-      if (!wa || !name) { E.textContent = 'Enter both WhatsApp and name.'; E.classList.add('show'); return; }
-
+      const st = $('gl-status');
+      const p = pendingCheckin;
+      st.innerHTML = '<div class="gl-row"><div class="qr-spinner sm"></div><span>Checking the guest list…</span></div>';
+      $('s2-btn').disabled = true;
       try {
-        const pSz = pendingCheckin?.party || 1;
-        const result = await api('/api/guestlist/verify', {
-          method: 'POST',
-          body: JSON.stringify({ wa, name })
-        });
-        if (pSz > result.entry.party_allowed) {
-          E.textContent = `⚠️ Party of ${pSz} exceeds allowed ${result.entry.party_allowed}.`;
-          E.classList.add('show'); return;
+        const result = await api('/api/guestlist/verify', { method: 'POST', body: JSON.stringify({ wa: p.wa, name: p.name }) });
+        if (p.party > result.entry.party_allowed) {
+          st.innerHTML = `<div class="alert err show">You're on the list for ${people(result.entry.party_allowed)}, but this booking is for ${p.party}. <button class="linkbtn" onclick="gotoStep(1)">Change party size</button></div>`;
+          return;
         }
-        OK.textContent = '✅ Verified! Welcome, ' + result.entry.name;
-        OK.classList.add('show');
+        st.innerHTML = `<div class="alert ok show">You're on the guest list, ${esc(result.entry.name)}.</div>`;
         glOK = true;
       } catch (e) {
-        E.textContent = e.error || 'Verification failed.';
-        E.classList.add('show');
+        const msg = e.status === 404
+          ? `We couldn't find <b>${esc(p.name)}</b> with WhatsApp ending ${esc(p.wa.slice(-4))}. Your name and number must match the guest list exactly.`
+          : esc(e.error || 'Could not check the guest list. Try again.');
+        st.innerHTML = `<div class="alert err show">${msg} <button class="linkbtn" onclick="gotoStep(1)">Edit details</button></div>`;
+      } finally {
+        $('s2-btn').disabled = false;
       }
     }
 
-    // ── STEP 2 ──
     function s2next() {
-      if (!selTkt) { alert('Select a ticket type.'); return; }
-      if (selTkt.id === 'guestlist' && !glOK) { alert('Verify guest list first.'); return; }
+      hideAlert('s2-err');
+      if (!selTkt) { showAlert('s2-err', 'Choose a ticket to continue.'); return; }
+      if (selTkt.id === 'guestlist' && !glOK) { showAlert('s2-err', 'You need to be on the guest list for this ticket — or pick another ticket.'); return; }
       const party = pendingCheckin?.party || 1;
       const total = selTkt.price * party;
-      document.getElementById('pay-amt').textContent = '₹' + total.toLocaleString('en-IN');
-      document.getElementById('pay-desc').textContent = selTkt.name + ' · ' + party + ' person' + (party > 1 ? 's' : '');
-      document.getElementById('pay-brk').textContent = party > 1 ? party + '×₹' + selTkt.price + ' = ₹' + total.toLocaleString('en-IN') : '';
+      if (total <= 0) { startCheckout(); return; } // free tier: no payment step
+      $('pay-amt').textContent = inr(total);
+      $('pay-desc').textContent = selTkt.name + ' · ' + people(party);
+      $('pay-brk').textContent = party > 1 ? party + ' × ' + inr(selTkt.price) : '';
+      hideAlert('s3-err');
+      $('pay-btn').textContent = paidOrder ? 'Retry issuing my pass →' : 'Pay ' + inr(total) + ' →';
       gotoStep(3);
     }
 
-    // ── PAYMENT (Razorpay or Mock) ──
-    async function openPay() {
-      const party = pendingCheckin?.party || 1;
-      const total = selTkt.price * party;
+    // ── PAYMENT (Razorpay, mock in dev) ──
+    function payErr(msg) { showAlert(curStep === 3 ? 's3-err' : 's2-err', msg); }
+    function payBtn() { return curStep === 3 ? $('pay-btn') : $('s2-btn'); }
 
+    let rzpLoading = null;
+    function loadRazorpay() {
+      if (window.Razorpay) return Promise.resolve();
+      if (!rzpLoading) rzpLoading = new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        s.onload = () => res(); s.onerror = () => { rzpLoading = null; rej(new Error('load')); };
+        document.head.appendChild(s);
+      });
+      return rzpLoading;
+    }
+
+    async function startCheckout() {
+      if (payBusy || !pendingCheckin || !selTkt) return;
+      payBusy = true;
+      const btn = payBtn();
+      setBusy(btn, true, 'Processing…');
+      hideAlert('s2-err'); hideAlert('s3-err');
+      const done = () => { payBusy = false; setBusy(btn, false); };
       try {
-        // Create order on server
-        // Server validates the whole registration (age, capacity, duplicates,
-        // guest list) and computes the amount BEFORE taking any payment.
+        // Already paid but the pass wasn't issued (e.g. connection dropped) → just retry check-in
+        if (paidOrder) { await completeCI(paidOrder); return done(); }
+
+        // Server validates the whole registration and computes the amount before any payment
+        const p = pendingCheckin;
         const order = await api('/api/payments/create-order', {
           method: 'POST',
-          body: JSON.stringify({
-            ticketType: selTkt.id,
-            party,
-            name: pendingCheckin?.name || '',
-            wa: pendingCheckin?.wa || '',
-            aadhar: pendingCheckin?.aadhar || '',
-            ages: pendingCheckin?.ages || []
-          })
+          body: JSON.stringify({ ticketType: selTkt.id, party: p.party, name: p.name, wa: p.wa, aadhar: p.aadhar, ages: p.ages })
         });
 
-        if (order.free) {
-          // Free tier (price 0) — no payment step
-          completeCI(null, null);
-          return;
-        }
+        if (order.free) { await completeCI(null); return done(); }
 
         if (order.mock) {
-          // Mock mode — simulate payment immediately
-          const mockPayId = 'pay_mock_' + Date.now();
-          await api('/api/payments/verify', {
-            method: 'POST',
-            body: JSON.stringify({
-              razorpay_order_id: order.orderId,
-              razorpay_payment_id: mockPayId,
-              razorpay_signature: 'mock'
-            })
-          });
-          completeCI(order.orderId, mockPayId);
-          return;
+          // Dev mode without Razorpay keys — server accepts mock orders only then
+          await api('/api/payments/verify', { method: 'POST', body: JSON.stringify({ razorpay_order_id: order.orderId, razorpay_payment_id: 'pay_mock_' + Date.now(), razorpay_signature: 'mock' }) });
+          paidOrder = order.orderId;
+          await completeCI(order.orderId);
+          return done();
         }
 
-        // Real Razorpay checkout
-        const options = {
+        try { await loadRazorpay(); }
+        catch (_) { payErr('The payment window could not load. Check your connection and try again.'); return done(); }
+
+        const rzp = new Razorpay({
           key: order.keyId,
           amount: order.amount,
           currency: order.currency,
           name: CFG.clubName,
-          description: selTkt.name + ' Entry',
+          description: selTkt.name + ' entry · ' + people(p.party),
           order_id: order.orderId,
-          handler: async function (response) {
+          prefill: { name: p.name, contact: '+91' + p.wa },
+          theme: { color: '#FF66B2' },
+          handler: async (response) => {
             try {
-              await api('/api/payments/verify', {
-                method: 'POST',
-                body: JSON.stringify(response)
-              });
-              completeCI(response.razorpay_order_id, response.razorpay_payment_id);
+              await api('/api/payments/verify', { method: 'POST', body: JSON.stringify(response) });
+              paidOrder = response.razorpay_order_id;
+              await completeCI(response.razorpay_order_id);
             } catch (e) {
-              alert('Payment verification failed. Contact support.');
-            }
+              payErr('We couldn’t confirm your payment (' + (e.error || 'verification failed') + '). If money was deducted, show order ' + response.razorpay_order_id + ' at the door.');
+            } finally { done(); }
           },
-          prefill: {
-            name: pendingCheckin?.name || '',
-            contact: pendingCheckin?.wa || ''
-          },
-          theme: { color: '#FF3B3B' }
-        };
-
-        const rzp = new Razorpay(options);
+          modal: { ondismiss: () => { if (!paidOrder) payErr('Payment cancelled — you have not been charged.'); done(); } }
+        });
+        rzp.on('payment.failed', (r) => payErr('Payment failed: ' + ((r && r.error && r.error.description) || 'try another method.')));
         rzp.open();
-
       } catch (e) {
-        console.error('[PAYMENT ERROR]', e);
-        const msg = e.error || e.message || 'Check your internet connection or try again.';
-        alert('Failed to initiate payment: ' + msg);
-        if (e.status === 400) checkWindow(); // e.g. venue just reached capacity
+        console.warn('[PAYMENT]', e);
+        payErr(e.error || 'Could not start the payment. Try again.');
+        if (e.status === 400) checkWindow();
+        done();
       }
     }
 
-    // ── COMPLETE CHECK-IN (API) ──
-    async function completeCI(orderId, paymentId) {
+    // ── COMPLETE CHECK-IN ──
+    async function completeCI(orderId) {
       if (!pendingCheckin || !selTkt) return;
-
-      const party = pendingCheckin.party;
-
+      const p = pendingCheckin;
+      let result;
       try {
-        const result = await api('/api/guests/checkin', {
+        result = await api('/api/guests/checkin', {
           method: 'POST',
-          body: JSON.stringify({
-            name: pendingCheckin.name,
-            wa: pendingCheckin.wa,
-            aadhar: pendingCheckin.aadhar,
-            type: selTkt.id,
-            party,
-            ages: pendingCheckin.ages,
-            paymentId,
-            orderId
-          })
+          body: JSON.stringify({ name: p.name, wa: p.wa, aadhar: p.aadhar, type: selTkt.id, party: p.party, ages: p.ages, orderId })
         });
-
-        const g = result.guest;
-
-        // Render pass
-        document.getElementById('p-name').textContent = g.name;
-        document.getElementById('p-type').textContent = g.type_name;
-        
-        // Render Party Names (First names)
-        let partyHtml = '';
-        if (Array.isArray(g.ages)) {
-          const names = g.ages.map(p => (p.name || 'Guest').split(' ')[0]);
-          partyHtml = names.join(', ');
-        } else {
-          partyHtml = g.party + (g.party > 1 ? ' people' : ' person');
-        }
-        document.getElementById('p-party').textContent = partyHtml;
-        document.getElementById('p-paid').textContent = '₹' + g.price_total.toLocaleString('en-IN');
-        document.getElementById('p-valid').textContent = CFG.doorsOpen + ' – ' + CFG.doorsClose + ' · Tonight only';
-        document.getElementById('p-tok').innerHTML = g.token + '<small>TOKEN</small>';
-        document.getElementById('resend-btn').dataset.token = g.token;
-
-        // Show loading → QR → pass
-        gotoStep(4);
-        document.getElementById('pass-loading').style.display = 'block';
-        document.getElementById('pass-ready').style.display = 'none';
-
-        const qrEl = document.getElementById('pass-qr');
-        qrEl.innerHTML = '';
-        setTimeout(() => {
-          new QRCode(qrEl, {
-            text: JSON.stringify({ token: g.token, name: g.name, type: g.type, party: g.party, ts: g.created_at, eventDate: g.event_date }),
-            width: 140, height: 140, colorDark: '#000', colorLight: '#fff', correctLevel: QRCode.CorrectLevel.H
-          });
-          const waitForQR = setInterval(() => {
-            if (qrEl.querySelector('canvas') || qrEl.querySelector('img')) {
-              clearInterval(waitForQR);
-              document.getElementById('pass-loading').style.display = 'none';
-              document.getElementById('pass-ready').style.display = 'block';
-            }
-          }, 100);
-        }, 50);
-
       } catch (e) {
-        console.error('[CHECKIN]', e);
-        alert(e.error || 'Check-in failed. Please try again.');
+        if (paidOrder) {
+          // Payment is safe on the server (only redeemed on success): let the guest retry
+          if (curStep !== 3) { s2nextShowRetry(); }
+          payErr('Payment received, but your pass wasn’t issued: ' + (e.error || 'server error') + ' Tap retry — you won’t be charged again.');
+          const pb = $('pay-btn'), lbl = 'Retry issuing my pass →';
+          if (pb.dataset.label) pb.dataset.label = lbl; else pb.textContent = lbl;
+        } else {
+          payErr(e.error || 'Check-in failed. Please try again.');
+        }
+        return;
       }
+      paidOrder = null;
+      lastWaStatus = result.waStatus;
+      renderPass(result.guest);
+    }
+
+    function s2nextShowRetry() {
+      const party = pendingCheckin.party, total = selTkt.price * party;
+      $('pay-amt').textContent = inr(total);
+      $('pay-desc').textContent = selTkt.name + ' · ' + people(party);
+      $('pay-brk').textContent = '';
+      gotoStep(3);
+    }
+
+    function renderPass(g) {
+      $('p-name').textContent = g.name;
+      $('p-type').textContent = g.type_name;
+      $('p-party').textContent = Array.isArray(g.ages) && g.ages.length > 1
+        ? g.ages.map(x => String(x.name || 'Guest').split(' ')[0]).join(', ')
+        : people(g.party);
+      $('p-paid').textContent = g.price_total > 0 ? inr(g.price_total) : 'Complimentary';
+      $('p-valid').textContent = CFG.doorsOpen + ' – ' + CFG.doorsClose + ' · tonight only';
+      $('p-tok').textContent = g.token;
+      $('resend-btn').dataset.token = g.token;
+      $('s4-head').textContent = g.price_total > 0 ? 'Payment confirmed — you’re in.' : 'You’re on the list — here’s your pass.';
+
+      const wa = $('wa-sent-msg');
+      if (lastWaStatus === 'sent') { wa.className = 'alert ok show mt2'; wa.textContent = 'Pass sent to WhatsApp ' + (g.wa_masked || '') + '.'; }
+      else if (lastWaStatus === 'failed') { wa.className = 'alert wrn show mt2'; wa.textContent = 'We couldn’t send your pass to WhatsApp. Screenshot this screen, or tap Resend.'; }
+      else { wa.className = 'alert wrn show mt2'; wa.textContent = 'WhatsApp delivery is not set up on this server — screenshot this pass.'; }
+
+      // QR is rendered by the server (encodes the token only) — no third-party script needed
+      const img = $('qr-img'), spin = $('qr-spin');
+      img.style.display = 'none'; spin.style.display = 'block';
+      img.onload = () => { spin.style.display = 'none'; img.style.display = 'block'; };
+      img.onerror = () => { spin.style.display = 'none'; $('pass-qr').insertAdjacentHTML('beforeend', '<p class="tm qr-fail">QR unavailable — show the token above.</p>'); };
+      $('pass-qr').querySelectorAll('.qr-fail').forEach(n => n.remove());
+      img.alt = 'QR code for pass ' + g.token;
+      img.src = '/api/guests/qr/' + encodeURIComponent(g.token) + '.png';
+      gotoStep(4);
     }
 
     // ── RESEND WHATSAPP ──
     async function resendWA() {
-      const tok = document.getElementById('resend-btn').dataset.token;
-      if (!tok) return alert('No token found.');
+      const btn = $('resend-btn'), tok = btn.dataset.token;
+      if (!tok) return;
+      setBusy(btn, true, 'Sending…');
       try {
-        await api('/api/guests/resend/' + tok, { method: 'POST' });
-        alert('Resent to WhatsApp!');
+        const r = await api('/api/guests/resend/' + encodeURIComponent(tok), { method: 'POST' });
+        toast(r.mock ? 'Resend logged (WhatsApp not configured on this server).' : 'Pass resent to WhatsApp ' + r.wa + '.');
       } catch (e) {
-        alert('Failed to resend.');
-      }
+        toast(e.status === 429 ? 'Too many resends — try again later.' : (e.error || 'Could not resend. Try again.'), 'err');
+      } finally { setBusy(btn, false); }
     }
 
-    // resetCI defined below (single authoritative version)
-
     // ── STEPS ──
+    const STEP_NAMES = ['Your details', 'Ticket', 'Payment', 'Your pass'];
     function gotoStep(n) {
+      curStep = n;
       [1, 2, 3, 4].forEach(i => {
-        document.getElementById('s' + i).style.display = i === n ? 'block' : 'none';
-        const el = document.getElementById('pr' + i);
-        el.className = 'ps' + (i < n ? ' done' : i === n ? ' active' : '');
+        $('s' + i).style.display = i === n ? 'block' : 'none';
+        $('pr' + i).className = 'ps' + (i < n ? ' done' : i === n ? ' active' : '');
       });
-      if (n === 2) { buildTGrid(); selTkt = null; glOK = false; document.getElementById('glvbox').style.display = 'none'; }
+      $('step-lbl').textContent = 'Step ' + n + ' of 4 · ' + STEP_NAMES[n - 1];
+      if (n === 2) {
+        buildTGrid(); selTkt = null; glOK = false;
+        $('glvbox').style.display = 'none'; $('s2-btn').textContent = s2Label(); hideAlert('s2-err');
+      }
+      if (n === 1) checkWindow();
       window.scrollTo(0, 0);
     }
 
     function resetCI() {
-      selTkt = null; glOK = false; pendingCheckin = null;
-      ['fn', 'fw', 'fa', 'gsize-val'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      document.getElementById('fp').value = '1';
-      document.querySelectorAll('.ecard').forEach(el => el.classList.remove('sel'));
-      document.getElementById('checkin-details').style.display = 'none';
-      document.getElementById('gsize-wrap').style.display = 'none';
+      selTkt = null; glOK = false; pendingCheckin = null; paidOrder = null;
+      ['fn', 'fw', 'fa'].forEach(id => { $(id).value = ''; });
+      $('gsize-val').value = '3';
+      $('fp').value = '1';
+      document.querySelectorAll('.ecard').forEach(el => { el.classList.remove('sel'); el.setAttribute('aria-checked', 'false'); });
+      $('checkin-details').style.display = 'none';
+      $('gsize-wrap').style.display = 'none';
+      $('etype-hint').style.display = '';
+      $('age-wrap').innerHTML = '';
       buildAgeFields();
-      document.getElementById('s1-err').classList.remove('show');
-      gotoStep(1); checkWindow();
+      hideAlert('s1-err');
+      gotoStep(1);
     }
 
     // ── SCANNER ──
@@ -2192,432 +2355,394 @@
 
     async function toggleCam() {
       if (camActive) { stopCam(); return; }
+      hideAlert('cam-err');
+      if (typeof jsQR === 'undefined' && !hasBarcodeDetector) { showAlert('cam-err', 'QR scanning is unavailable on this device right now — type the token instead.'); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showAlert('cam-err', 'Camera needs a secure (https) connection. Type the token instead.'); return; }
+      const btn = $('cam-btn'); setBusy(btn, true, 'Starting camera…');
       try {
         camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
-        const vid = document.getElementById('scvid');
+        const vid = $('scvid');
         vid.srcObject = camStream;
+        $('swrap').classList.add('on');
         vid.addEventListener('loadedmetadata', () => {
-          document.getElementById('cam-btn').textContent = 'Stop Camera';
-          document.getElementById('scan-engine-lbl').textContent =
-            hasBarcodeDetector ? 'Engine: jsQR + BarcodeDetector' : 'Engine: jsQR';
+          setBusy(btn, false);
+          btn.innerHTML = '<span>Stop camera</span>';
+          $('scan-engine-lbl').textContent = typeof jsQR !== 'undefined' ? 'Point at the pass QR' : 'Point at the pass QR (native)';
           camActive = true; startScan();
         }, { once: true });
-      } catch (e) { alert('Camera access denied or unavailable.'); }
+      } catch (e) {
+        setBusy(btn, false);
+        $('swrap').classList.remove('on');
+        showAlert('cam-err', 'Camera access was denied or is unavailable. Type the token instead.');
+      }
     }
 
     function stopCam() {
       if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
       if (camInterval) { clearInterval(camInterval); camInterval = null; }
       camActive = false;
-      document.getElementById('cam-btn').textContent = 'Start Camera';
-      document.getElementById('scan-engine-lbl').textContent = '—';
+      $('swrap').classList.remove('on');
+      $('cam-btn').innerHTML = '<svg class="ico"><use href="#i-cam"/></svg><span>Scan QR with camera</span>';
+      $('scan-engine-lbl').textContent = '—';
     }
 
     function startScan() {
-      const vid = document.getElementById('scvid');
+      const vid = $('scvid');
       const cv = document.createElement('canvas');
       const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const detector = hasBarcodeDetector ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
       camInterval = setInterval(() => {
-        if (!camActive || !vid.videoWidth) return;
+        if (!camActive || !vid.videoWidth || scanBusy) return;
         cv.width = vid.videoWidth; cv.height = vid.videoHeight;
         ctx.drawImage(vid, 0, 0);
-
-        // 1. Try jsQR first (works on HTTP & HTTPS, dark & light backgrounds)
-        const imageData = ctx.getImageData(0, 0, cv.width, cv.height);
-        const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
-        if (code) { verifyTok(code.data); stopCam(); return; }
-
-        // 2. Fallback to BarcodeDetector (often faster, but restricted to HTTPS in some browsers)
-        if (hasBarcodeDetector) {
-          new BarcodeDetector({ formats: ['qr_code'] }).detect(cv).then(codes => {
-            if (codes.length > 0) { verifyTok(codes[0].rawValue); stopCam(); }
-          }).catch(() => { });
+        if (typeof jsQR !== 'undefined') {
+          const img = ctx.getImageData(0, 0, cv.width, cv.height);
+          const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+          if (code) { stopCam(); verifyTok(code.data); return; }
+        } else if (detector) {
+          detector.detect(cv).then(codes => { if (codes.length && camActive) { stopCam(); verifyTok(codes[0].rawValue); } }).catch(() => { });
         }
       }, 300);
     }
 
     function manualV() {
-      const inp = document.getElementById('mtok');
+      const inp = $('mtok');
       const t = inp.value.trim().toUpperCase();
-      if (!t) return;
-      verifyTok(t);
-      inp.value = '';
+      hideAlert('scan-err');
+      if (!t) { showAlert('scan-err', 'Type the 6-character token from the guest’s pass.'); inp.focus(); return; }
+      if (t.length !== 6) { showAlert('scan-err', 'Tokens are 6 characters — check and try again.'); inp.focus(); return; }
+      verifyTok(t).then(() => { inp.value = ''; });
     }
 
-    // ── VERIFY TOKEN (API) ──
+    function buzz(pattern) { try { navigator.vibrate && navigator.vibrate(pattern); } catch (_) {} }
+    function showRes(id) {
+      const el = $(id);
+      el.style.display = 'block';
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // ── VERIFY TOKEN ──
     async function verifyTok(raw) {
-      if (!authToken) {
-        alert('Session expired. Please re-enter bouncer PIN.');
-        needPin('bouncer', 'scanner', document.querySelectorAll('.tab-btn')[1]);
-        return;
-      }
+      if (!authToken) { needPin('bouncer', 'scanner', tabBtn('scanner')); return; }
       hideRes();
-      let tok = raw.trim().toUpperCase();
-      try { const o = JSON.parse(raw); tok = o.token.toUpperCase(); } catch (e) { }
+      let tok = String(raw || '').trim().toUpperCase();
+      try { const o = JSON.parse(raw); if (o && o.token) tok = String(o.token).toUpperCase(); } catch (e) { }
+      if (!/^[A-Z0-9]{6}$/.test(tok)) { showRes('r-fail'); buzz([200, 100, 200]); return; }
 
+      scanBusy = true;
+      const btn = $('mtok-btn'); setBusy(btn, true, '…');
       try {
-        const result = await api('/api/guests/scan/' + tok, {
-          method: 'POST',
-          body: JSON.stringify({ reentry: reentryMode })
-        });
-
+        const result = await api('/api/guests/scan/' + encodeURIComponent(tok), { method: 'POST', body: JSON.stringify({ reentry: reentryMode }) });
         const g = result.guest;
-
         if (result.status === 'reentry') {
-          document.getElementById('r-re-name').textContent = g.name.toUpperCase();
-          document.getElementById('r-re-det').innerHTML =
-            '<span style="color:var(--green)">Let in ' + g.party + (g.party > 1 ? ' people' : ' person') + '</span> · ' + esc(g.type_name) +
-            '<br><span style="font-size:0.8rem;color:var(--muted)">First scanned ' + fmtT(g.scan_time || g.created_at) + '</span>';
-          const reEl = document.getElementById('r-reentry');
-          reEl.style.display = 'block';
-          reEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          $('r-re-name').textContent = g.name.toUpperCase();
+          $('r-re-det').innerHTML = '<b class="g">Let in ' + esc(people(g.party)) + '</b> · ' + esc(g.type_name) +
+            '<br><span class="tm">First scanned ' + esc(fmtT(g.scan_time || g.created_at)) + ' · ' + esc(g.token) + '</span>';
+          showRes('r-reentry'); buzz(120);
           return;
         }
-
-        // Success
-        document.getElementById('r-ok-name').textContent = g.name.toUpperCase();
-        document.getElementById('r-ok-det').innerHTML =
-          '<span style="font-size:1.1rem;font-weight:600;color:var(--green)">Let in ' + g.party + (g.party > 1 ? ' people' : ' person') + '  ·  ' + esc(g.type_name) + '</span>' +
-          '<br><span style="font-size:0.82rem;color:var(--muted)">Token ' + esc(g.token) + ' · Paid ₹' + g.price_total.toLocaleString('en-IN') + '</span>';
-        const okEl = document.getElementById('r-ok');
-        okEl.style.display = 'block';
-        okEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
+        $('r-ok-name').textContent = g.name.toUpperCase();
+        $('r-ok-det').innerHTML = '<b class="g big">' + esc(people(g.party)) + ' · ' + esc(g.type_name) + '</b>' +
+          '<br><span class="tm">Token ' + esc(g.token) + ' · ' + (g.price_total > 0 ? 'Paid ' + esc(inr(g.price_total)) : 'Complimentary') + '</span>';
+        showRes('r-ok'); buzz(120);
       } catch (e) {
-        let errEl;
-        // Reset the red card (it is reused for invalid + banned)
-        const failName = document.querySelector('#r-fail .sname'), failMsg = document.querySelector('#r-fail .tm');
-        if (failName) failName.textContent = 'INVALID TOKEN';
-        if (failMsg) failMsg.textContent = 'Not found in system';
-        if ((e.status === 401 || e.status === 403) && e.error !== 'banned') {
-          // Auth expired — force re-auth
-          authToken = ''; authRole = '';
-          alert('Session expired. Please re-enter bouncer PIN.');
-          needPin('bouncer', 'scanner', document.querySelectorAll('.tab-btn')[1]);
-          return;
-        } else if (e.error === 'closed') {
-          document.getElementById('r-closed-msg').textContent = e.message;
-          errEl = document.getElementById('r-closed');
-        } else if (e.error === 'invalid') {
-          errEl = document.getElementById('r-fail');
-        } else if (e.error === 'expired') {
-          document.getElementById('r-exp-det').textContent = e.message;
-          errEl = document.getElementById('r-exp');
-        } else if (e.error === 'duplicate') {
-          const g = e.guest;
-          document.getElementById('r-dup-det').textContent = g.name + ' · Scanned at ' + fmtT(g.scan_time || g.created_at);
-          errEl = document.getElementById('r-dup');
-        } else if (e.error === 'banned') {
-          errEl = document.getElementById('r-fail');
-          if (failName) failName.textContent = 'BANNED — ENTRY DENIED' + (e.guest ? ' · ' + e.guest.name.toUpperCase() : '');
-          if (failMsg) failMsg.textContent = 'Guest was kicked out tonight. Do not admit.';
-        } else {
-          errEl = document.getElementById('r-fail');
+        if (handleAuthError(e, 'bouncer', 'scanner')) return;
+        buzz([200, 100, 200]);
+        if (e.error === 'closed') { $('r-closed-msg').textContent = e.message || 'Outside the entry window'; showRes('r-closed'); }
+        else if (e.error === 'invalid') { $('r-fail-title').textContent = 'Invalid token'; $('r-fail-name').textContent = tok; $('r-fail-msg').textContent = 'Not found in the system. Do not admit.'; showRes('r-fail'); }
+        else if (e.error === 'expired') { $('r-exp-det').textContent = e.message || 'This pass is for a different night.'; showRes('r-exp'); }
+        else if (e.error === 'duplicate') {
+          const g = e.guest || {};
+          $('r-dup-name').textContent = (g.name || '').toUpperCase();
+          $('r-dup-det').textContent = 'Entered at ' + fmtT(g.scan_time || g.created_at) + ' · ' + people(g.party || 1);
+          showRes('r-dup');
         }
-        if (errEl) {
-          errEl.style.display = 'block';
-          errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+        else if (e.error === 'banned') { $('r-ban-name').textContent = e.guest ? e.guest.name.toUpperCase() : tok; showRes('r-banned'); }
+        else { showAlert('scan-err', e.error || e.message || 'Could not verify — try again.'); }
+      } finally {
+        scanBusy = false; setBusy(btn, false);
+        setTimeout(() => $('mtok').focus({ preventScroll: true }), 0);
       }
     }
 
-    function hideRes() { ['r-ok', 'r-fail', 'r-dup', 'r-closed', 'r-exp', 'r-reentry'].forEach(id => document.getElementById(id).style.display = 'none'); }
+    function hideRes() {
+      ['r-ok', 'r-fail', 'r-dup', 'r-closed', 'r-exp', 'r-reentry', 'r-banned'].forEach(id => $(id).style.display = 'none');
+      hideAlert('scan-err');
+    }
 
-    // ── STATS (API) ──
-    async function renderStats() {
+    // ── ADMIN ──
+    async function renderAdmin(silent) {
+      await Promise.all([renderStats(silent), renderTbl(silent)]);
+      $('adm-updated').textContent = 'updated ' + fmtT(new Date());
+    }
+
+    async function renderStats(silent) {
       try {
         const s = await api('/api/guests/stats');
-        document.getElementById('st-in').textContent = s.scannedIn;
-        document.getElementById('st-vip').textContent = s.vip;
-        document.getElementById('st-gen').textContent = s.general;
-        document.getElementById('st-gl').textContent = s.guestlist;
-        document.getElementById('st-book').textContent = s.bookings;
-        document.getElementById('st-rev').textContent = '₹' + s.revenue.toLocaleString('en-IN');
-        document.getElementById('st-dup').textContent = s.dupCount;
-        document.getElementById('st-wait').textContent = s.waiting;
-        document.getElementById('cap-lbl').textContent = s.totalPeople + ' / ' + s.maxCapacity;
-        const pct = Math.min(100, Math.round(s.totalPeople / s.maxCapacity * 100));
-        const f = document.getElementById('cap-fill');
+        hideAlert('adm-err');
+        $('st-in').textContent = s.scannedIn;
+        $('st-vip').textContent = s.vip;
+        $('st-gen').textContent = s.general;
+        $('st-gl').textContent = s.guestlist;
+        $('st-book').textContent = s.bookings;
+        $('st-rev').textContent = inr(s.revenue);
+        $('st-dup').textContent = s.dupCount;
+        $('st-wait').textContent = s.waiting;
+        const used = s.capacityUsed, max = s.maxCapacity;
+        $('cap-lbl').textContent = used + ' / ' + max;
+        const pct = Math.min(100, Math.round(used / max * 100));
+        const f = $('cap-fill');
         f.style.width = pct + '%';
         f.style.background = pct >= 95 ? 'var(--red)' : pct >= 80 ? 'var(--yellow)' : 'var(--green)';
-      } catch (e) { console.error('[STATS]', e); }
+        $('cap-bar').setAttribute('aria-valuenow', pct);
+        const left = Math.max(0, max - used);
+        $('cap-rem').textContent = left === 0 ? 'Full — registration is closed' : left + ' spots left' + (s.guestlistWaiting ? ' · ' + s.guestlistWaiting + ' held for guest list' : '');
+        $('cap-rem').className = 'caprem' + (left === 0 ? ' full' : '');
+      } catch (e) {
+        if (handleAuthError(e, 'admin', 'admin')) return;
+        if (!silent) showAlert('adm-err', 'Couldn’t load live stats: ' + (e.error || 'server error') + '.');
+      }
     }
 
-    // ── ADMIN TABLE (API) ──
-    async function renderTbl() {
+    function debouncedTbl() { clearTimeout(searchTimer); searchTimer = setTimeout(() => renderTbl(), 250); }
+
+    let tblSeq = 0;
+    async function renderTbl(silent) {
+      const seq = ++tblSeq;
+      const tb = $('atbl');
+      const q = $('s-inp').value.trim();
       try {
-        const q = (document.getElementById('s-inp')?.value || '');
         const guests = await api('/api/guests?q=' + encodeURIComponent(q));
-        const tb = document.getElementById('atbl'); if (!tb) return;
-        tb.innerHTML = guests.length === 0
-          ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:2rem">No check-ins yet</td></tr>`
-          : guests.map(g => {
-            let actBtn = '';
-            if (g.kicked_out) {
-              actBtn = `<span style="font-size:0.75rem;color:var(--red);font-weight:600">BANNED</span>`;
-            } else if (!g.scanned) {
-              actBtn = `<button class="btn sm out" style="padding:0.25rem 0.5rem;font-size:0.7rem;color:var(--green);border-color:var(--green)" onclick="adminForceIn('${g.token}')">Force In</button>`;
-            } else {
-              actBtn = `<button class="btn sm out" style="padding:0.25rem 0.5rem;font-size:0.7rem;color:var(--red);border-color:var(--red)" onclick="adminKickOut('${g.token}')">Kick Out</button>`;
-            }
-            return `<tr>
-            <td><span style="font-family:'Bebas Neue',sans-serif;letter-spacing:0.1em">${esc(g.token)}</span></td>
-            <td>${esc(g.name)}</td><td>${esc(maskWA(g))}</td><td>${esc(maskAA(g))}</td>
-            <td><span class="badge ${esc(g.type)}">${esc(g.type_name)}</span></td>
-            <td>${g.party > 1 ? '1 + ' + (g.party - 1) + ' pax' : '1 person'}</td>
-            <td>₹${g.price_total.toLocaleString('en-IN')}${g.party > 1 ? `<br><span style="font-size:0.7rem;color:var(--muted)">${g.party}×₹${g.price_per_person}</span>` : ''}</td>
-            <td>${fmtT(g.created_at)}</td>
-            <td><span class="badge ${g.kicked_out ? 'waiting' : (g.scanned ? 'used' : 'waiting')}">${g.kicked_out ? 'Kicked Out' : (g.scanned ? '✓ In' : 'Waiting')}</span></td>
-            <td>${actBtn}</td>
-          </tr>`}).join('');
-      } catch (e) { console.error('[TABLE]', e); }
-    }
-
-    // ── GUEST LIST (API) ──
-    function watchGLParty() {
-      const ps = parseInt(document.getElementById('gl-ps').value) || 1;
-      const wrap = document.getElementById('gl-extra-names');
-      const grid = document.getElementById('gl-names-grid');
-      
-      if (ps <= 1) {
-        wrap.style.display = 'none';
-        grid.innerHTML = '';
-        return;
-      }
-      
-      wrap.style.display = 'block';
-      let html = '';
-      for (let i = 1; i < ps; i++) {
-        html += `<input type="text" class="gl-extra-name" placeholder="Guest ${i+1} Name" style="font-size:0.85rem;padding:0.6rem 0.8rem">`;
-      }
-      grid.innerHTML = html;
-    }
-
-    async function addGL() {
-      const name = document.getElementById('gl-nm').value.trim();
-      const wa = document.getElementById('gl-wa').value.trim();
-      const ps = parseInt(document.getElementById('gl-ps').value) || 1;
-      const extraInps = document.querySelectorAll('.gl-extra-name');
-      const otherGuests = [];
-      extraInps.forEach(inp => { if (inp.value.trim()) otherGuests.push(inp.value.trim()); });
-
-      const err = document.getElementById('gl-add-err');
-      err.style.display = 'none';
-
-      if (!name || !wa) { err.textContent = 'Name and WhatsApp required.'; err.style.display = 'block'; return; }
-
-      try {
-        await api('/api/guestlist', {
-          method: 'POST',
-          body: JSON.stringify({ name, wa, partyAllowed: ps, otherGuests })
-        });
-        document.getElementById('gl-nm').value = '';
-        document.getElementById('gl-wa').value = '';
-        document.getElementById('gl-ps').value = '1';
-        watchGLParty();
-        renderGL();
-      } catch (e) {
-        err.textContent = e.error || 'Failed to add.';
-        err.style.display = 'block';
-      }
-    }
-
-    async function removeGL(id) {
-      if (!confirm('Remove this guest from the list?')) return;
-      try {
-        await api('/api/guestlist/' + id, { method: 'DELETE' });
-        renderGL();
-      } catch (e) {
-        alert(e.error || 'Failed to remove.');
-      }
-    }
-
-    async function markArrived(id) {
-      try {
-        await api('/api/guestlist/' + id + '/arrive', { method: 'POST' });
-        renderGL();
-      } catch (e) { alert(e.error || 'Failed.'); }
-    }
-
-    async function renderGL() {
-      try {
-        const data = await api('/api/guestlist');
-        document.getElementById('gl-cnt').textContent = data.total;
-        document.getElementById('gl-cin').textContent = data.checkedIn;
-        const tb = document.getElementById('gltbl');
-        tb.innerHTML = data.list.length === 0
-          ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">No guests yet</td></tr>`
-          : data.list.map((g, i) => `<tr>
-            <td>${i + 1}</td><td>${esc(g.name)}</td><td>${esc(maskWA(g))}</td><td>${g.party_allowed} pax</td>
-            <td><span class="badge ${g.status === 'checked-in' ? 'used' : 'waiting'}">${g.status === 'checked-in' ? '✓ In' : 'Waiting'}</span></td>
-            <td style="display:flex;gap:0.4rem;flex-wrap:wrap">
-              ${g.status === 'waiting' ? `<button class="btn gbtn sm" onclick="markArrived(${g.id})">✓ Mark Arrived</button>` : ''}
-              ${g.status === 'waiting' ? `<button class="btn dbtn sm" onclick="removeGL(${g.id})">Remove</button>` : '—'}
-            </td>
-          </tr>`).join('');
-      } catch (e) { console.error('[GL]', e); }
-    }
-
-    async function adminForceIn(token) {
-      if (!authToken) {
-        alert('Session expired. Please re-authenticate as Admin.');
-        needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        return;
-      }
-      if (!confirm(`Force entry for token ${token}?\nThis bypasses the scanner and marks the guest as entered.`)) return;
-      try {
-        await api('/api/guests/' + token + '/force-entry', { method: 'POST' });
-        renderStats(); renderTbl();
-      } catch (e) {
-        console.error('[FORCE-IN]', e);
-        if (e.status === 401 || e.status === 403) {
-          authToken = ''; authRole = '';
-          alert('Session expired. Please re-enter Admin PIN.');
-          needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        } else {
-          alert(e.error || 'Failed to force entry. Check console for details.');
-        }
-      }
-    }
-
-    function adminKickOut(token) {
-      if (!authToken) {
-        alert('Session expired. Please re-authenticate as Admin.');
-        needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        return;
-      }
-      showKoModal(token);
-    }
-
-    // ── CSV EXPORT (fetch → blob → real file download) ──
-    async function exportCSV() {
-      if (!authToken) {
-        alert('Session expired. Please re-authenticate as Admin.');
-        needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        return;
-      }
-      try {
-        const resp = await fetch('/api/guests/export', { headers: { 'Authorization': 'Bearer ' + authToken } });
-        if (!resp.ok) {
-          if (resp.status === 401 || resp.status === 403) {
-            authToken = ''; authRole = '';
-            alert('Session expired. Please re-enter Admin PIN.');
-            needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-          } else {
-            alert('Export failed. Try again.');
-          }
+        if (seq !== tblSeq) return; // a newer search superseded this one
+        adminLoaded = true;
+        if (guests.length === 0) {
+          tb.innerHTML = `<tr class="empty"><td colspan="10">${q ? 'No guests match “' + esc(q) + '”.' : 'No check-ins yet tonight. New registrations show up here automatically.'}</td></tr>`;
           return;
         }
-        const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const dateStr = new Date().toISOString().split('T')[0];
-        a.href = url;
-        a.download = `checkins-${dateStr}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+        tb.innerHTML = guests.map(g => {
+          const tok = esc(g.token);
+          let act, status;
+          if (g.kicked_out) {
+            status = '<span class="badge banned">Kicked out</span>';
+            act = `<button class="btn sm sec" data-act="readmit" data-tok="${tok}" data-name="${esc(g.name)}">Re-admit</button>`;
+          } else if (!g.scanned) {
+            status = '<span class="badge waiting">Not arrived</span>';
+            act = `<button class="btn sm gout" data-act="force" data-tok="${tok}" data-name="${esc(g.name)}">Force in</button>`;
+          } else {
+            status = `<span class="badge used">Inside · ${esc(fmtT(g.scan_time))}</span>`;
+            act = `<button class="btn sm dbtn" data-act="kick" data-tok="${tok}" data-name="${esc(g.name)}">Kick out</button>`;
+          }
+          return `<tr>
+            <td data-label="Token"><span class="tokfont">${tok}</span></td>
+            <td data-label="Name" class="nm">${esc(g.name)}</td>
+            <td data-label="WhatsApp">${esc(maskWA(g))}</td>
+            <td data-label="Aadhaar">${esc(maskAA(g))}</td>
+            <td data-label="Type"><span class="badge ${esc(g.type)}">${esc(g.type_name)}</span></td>
+            <td data-label="Party">${esc(people(g.party))}</td>
+            <td data-label="Paid" class="num">${g.price_total > 0 ? esc(inr(g.price_total)) : 'Free'}</td>
+            <td data-label="Booked" class="num">${esc(fmtT(g.created_at))}</td>
+            <td data-label="Status">${status}</td>
+            <td class="act">${act}</td>
+          </tr>`;
+        }).join('');
       } catch (e) {
-        console.error('[EXPORT]', e);
-        alert('Export failed. Check your connection.');
+        if (handleAuthError(e, 'admin', 'admin')) return;
+        if (!silent || !adminLoaded) tb.innerHTML = `<tr class="empty"><td colspan="10">Couldn’t load guests (${esc(e.error || 'server error')}). <button class="linkbtn" onclick="renderTbl()">Retry</button></td></tr>`;
       }
     }
 
-    async function exportGL() {
-      if (!authToken) return;
+    // Row actions (event delegation — no inline handlers with guest data)
+    $('atbl').addEventListener('click', (ev) => {
+      const b = ev.target.closest('button[data-act]'); if (!b) return;
+      const { act, tok, name } = b.dataset;
+      if (act === 'kick') showKoModal(tok, name);
+      else adminForceIn(tok, name, act === 'readmit', b);
+    });
+
+    async function adminForceIn(token, name, readmit, btn) {
+      const msg = readmit
+        ? `Re-admit ${name} (${token})?\nThis lifts tonight's ban and marks them as inside.`
+        : `Let ${name} (${token}) in without scanning?\nThey'll be marked as inside.`;
+      if (!confirm(msg)) return;
+      setBusy(btn, true, '…');
       try {
-        const resp = await fetch('/api/guestlist/export', { headers: { 'Authorization': 'Bearer ' + authToken } });
-        if (!resp.ok) { alert('Export failed.'); return; }
-        const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const dateStr = new Date().toISOString().split('T')[0];
-        a.href = url; a.download = `guestlist-${dateStr}.csv`;
-        document.body.appendChild(a); a.click();
-        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
-      } catch (e) { alert('Export failed.'); }
+        await api('/api/guests/' + encodeURIComponent(token) + '/force-entry', { method: 'POST' });
+        toast(name + (readmit ? ' re-admitted.' : ' marked as inside.'));
+        renderAdmin(true);
+      } catch (e) {
+        setBusy(btn, false);
+        if (!handleAuthError(e, 'admin', 'admin')) toast(e.error || 'Failed to force entry.', 'err');
+      }
     }
 
+    // ── CSV EXPORT (fetch with Bearer → blob → download) ──
+    async function downloadCSV(url, fallbackName, btn, page) {
+      setBusy(btn, true, 'Exporting…');
+      try {
+        const resp = await fetch(url, { headers: { 'Authorization': 'Bearer ' + authToken } });
+        if (!resp.ok) {
+          if (!handleAuthError({ status: resp.status }, 'admin', page)) toast('Export failed. Try again.', 'err');
+          return;
+        }
+        const cd = resp.headers.get('Content-Disposition') || '';
+        const m = /filename="([^"]+)"/.exec(cd);
+        const blob = await resp.blob();
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = href; a.download = m ? m[1] : fallbackName;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(href); a.remove(); }, 1000);
+        toast('CSV downloaded.');
+      } catch (e) {
+        toast('Export failed — check your connection.', 'err');
+      } finally { setBusy(btn, false); }
+    }
+    function exportCSV(btn) { downloadCSV('/api/guests/export', 'checkins.csv', btn, 'admin'); }
+    function exportGL(btn) { downloadCSV('/api/guestlist/export', 'guestlist.csv', btn, 'guestlist'); }
+
     // ── KICK-OUT MODAL ──
-    let koToken = null;
-    function showKoModal(token) {
-      koToken = token;
-      document.getElementById('ko-tok').textContent = token;
-      document.getElementById('ko-reason').value = '';
-      document.getElementById('ko-err').style.display = 'none';
-      const m = document.getElementById('ko-modal');
-      m.style.display = 'flex';
-      setTimeout(() => document.getElementById('ko-reason').focus(), 100);
+    let koToken = null, koReturn = null;
+    function showKoModal(token, name) {
+      koToken = token; koReturn = document.activeElement;
+      $('ko-tok').textContent = token;
+      $('ko-name').textContent = name || '';
+      $('ko-reason').value = '';
+      hideAlert('ko-err');
+      $('ko-modal').style.display = 'flex';
+      setTimeout(() => $('ko-reason').focus(), 50);
     }
     function koCancel() {
-      document.getElementById('ko-modal').style.display = 'none';
+      $('ko-modal').style.display = 'none';
       koToken = null;
+      if (koReturn && koReturn.isConnected) koReturn.focus();
     }
     async function koConfirm() {
       if (!koToken) return;
-      const reason = document.getElementById('ko-reason').value.trim() || 'Admin Override';
-      const btn = document.getElementById('ko-btn');
-      btn.disabled = true; btn.textContent = 'Processing…';
+      const reason = $('ko-reason').value.trim() || 'No reason given';
+      const btn = $('ko-btn');
+      setBusy(btn, true, 'Kicking out…');
       try {
-        await api('/api/guests/' + koToken + '/kick-out', {
-          method: 'POST',
-          body: JSON.stringify({ reason })
-        });
-        document.getElementById('ko-modal').style.display = 'none';
+        await api('/api/guests/' + encodeURIComponent(koToken) + '/kick-out', { method: 'POST', body: JSON.stringify({ reason }) });
+        const name = $('ko-name').textContent;
+        $('ko-modal').style.display = 'none';
         koToken = null;
-        renderStats(); renderTbl();
+        toast((name || 'Guest') + ' kicked out and banned for tonight.');
+        renderAdmin(true);
       } catch (e) {
-        const errEl = document.getElementById('ko-err');
-        errEl.textContent = e.error || 'Failed to kick out. Try again.';
-        errEl.style.display = 'block';
-        if (e.status === 401 || e.status === 403) {
-          authToken = ''; authRole = '';
-          document.getElementById('ko-modal').style.display = 'none';
-          needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        }
-      } finally {
-        btn.disabled = false; btn.textContent = 'Confirm Kick Out';
-      }
+        if (e.status === 401 || e.status === 403) { $('ko-modal').style.display = 'none'; handleAuthError(e, 'admin', 'admin'); }
+        else showAlert('ko-err', e.error || 'Failed to kick out. Try again.');
+      } finally { setBusy(btn, false); }
     }
 
-    // ── CLEAR EVENT DATA ──
+    // ── CLEAR DATA ──
     async function clearEventData() {
-      if (!authToken) {
-        alert('Session expired. Please re-authenticate as Admin.');
-        needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        return;
-      }
-      if (!confirm('🚨 WARNING: This will permanently delete ALL check-in records for tonight.\n\nGuest list will be preserved.\n\nThis CANNOT be undone. Are you absolutely sure?')) return;
+      if (!confirm('Delete ALL of tonight’s check-ins and passes?\n\nGuest-list entries are kept (and can register again).\nThis cannot be undone.')) return;
       try {
         const result = await api('/api/guests/clear', { method: 'DELETE' });
-        alert(`✅ Done! ${result.deleted || 0} check-in record(s) cleared. Guest list preserved.`);
-        renderStats();
-        renderTbl();
+        toast(`Cleared ${result.deleted || 0} check-in record(s).`);
+        renderAdmin(true);
       } catch (e) {
-        if (e.status === 401 || e.status === 403) {
-          authToken = ''; authRole = '';
-          alert('Session expired. Please re-enter Admin PIN.');
-          needPin('admin', 'admin', document.querySelectorAll('.tab-btn')[2]);
-        } else {
-          alert(e.error || 'Failed to clear event data.');
-        }
+        if (!handleAuthError(e, 'admin', 'admin')) toast(e.error || 'Failed to clear event data.', 'err');
       }
     }
 
     async function clearGLData() {
-      if (!authToken || authRole !== 'admin') {
-        alert('Admin access required.');
-        needPin('admin', 'guestlist', document.querySelectorAll('.tab-btn')[3]);
-        return;
-      }
-      if (!confirm('🚨 WARNING: This will permanently delete the ENTIRE Guest List.\n\nThis CANNOT be undone. Are you absolutely sure?')) return;
+      if (!confirm('Delete the ENTIRE guest list?\n\nThis cannot be undone.')) return;
+      const page = isActive('guestlist') ? 'guestlist' : 'admin';
       try {
         const result = await api('/api/guestlist/clear', { method: 'DELETE' });
-        alert(`✅ Done! ${result.deleted || 0} guest list entries cleared.`);
-        renderGL();
-        renderStats();
+        toast(`Cleared ${result.deleted || 0} guest-list entr${result.deleted === 1 ? 'y' : 'ies'}.`);
+        if (page === 'guestlist') renderGL(); else renderAdmin(true);
       } catch (e) {
-        alert(e.error || 'Failed to clear guest list.');
+        if (!handleAuthError(e, 'admin', page)) toast(e.error || 'Failed to clear guest list.', 'err');
+      }
+    }
+
+    // ── GUEST LIST ──
+    function watchGLParty() {
+      const ps = parseInt($('gl-ps').value) || 1;
+      const wrap = $('gl-extra-names'), grid = $('gl-names-grid');
+      const prev = [...grid.querySelectorAll('input')].map(i => i.value);
+      if (ps <= 1 || ps > CFG.maxPartySize) { wrap.style.display = 'none'; grid.innerHTML = ''; return; }
+      wrap.style.display = 'block';
+      let html = '';
+      for (let i = 1; i < ps; i++) html += `<input type="text" class="gl-extra-name" aria-label="Guest ${i + 1} name" placeholder="Guest ${i + 1} name" value="${esc(prev[i - 1] || '')}">`;
+      grid.innerHTML = html;
+    }
+
+    async function addGL() {
+      const name = $('gl-nm').value.trim();
+      const wa = $('gl-wa').value.trim();
+      const ps = parseInt($('gl-ps').value) || 1;
+      const otherGuests = [...document.querySelectorAll('.gl-extra-name')].map(i => i.value.trim()).filter(Boolean);
+      hideAlert('gl-add-err');
+      if (!name) { showAlert('gl-add-err', 'Enter the guest’s full name.'); $('gl-nm').focus(); return; }
+      if (!/^\d{10}$/.test(wa)) { showAlert('gl-add-err', 'Enter a 10-digit WhatsApp number.'); $('gl-wa').focus(); return; }
+      if (ps < 1 || ps > CFG.maxPartySize) { showAlert('gl-add-err', 'Party size must be 1–' + CFG.maxPartySize + '.'); $('gl-ps').focus(); return; }
+      const btn = $('gl-add-btn'); setBusy(btn, true, 'Adding…');
+      try {
+        await api('/api/guestlist', { method: 'POST', body: JSON.stringify({ name, wa, partyAllowed: ps, otherGuests }) });
+        $('gl-nm').value = ''; $('gl-wa').value = ''; $('gl-ps').value = '1';
+        $('gl-names-grid').innerHTML = ''; watchGLParty();
+        toast(name + ' added to the guest list.');
+        $('gl-nm').focus();
+        renderGL();
+      } catch (e) {
+        if (!handleAuthError(e, 'admin', 'guestlist')) showAlert('gl-add-err', e.error || 'Failed to add.');
+      } finally { setBusy(btn, false); }
+    }
+
+    $('gltbl').addEventListener('click', async (ev) => {
+      const b = ev.target.closest('button[data-act]'); if (!b) return;
+      const id = b.dataset.id, name = b.dataset.name;
+      if (b.dataset.act === 'remove') {
+        if (!confirm('Remove ' + name + ' from the guest list?')) return;
+        setBusy(b, true, '…');
+        try { await api('/api/guestlist/' + id, { method: 'DELETE' }); toast(name + ' removed.'); renderGL(); }
+        catch (e) { setBusy(b, false); if (!handleAuthError(e, 'admin', 'guestlist')) toast(e.error || 'Failed to remove.', 'err'); }
+      } else if (b.dataset.act === 'arrive') {
+        if (!confirm('Mark ' + name + ' as arrived?\nThis issues a guest-list pass and marks the party as inside.')) return;
+        setBusy(b, true, '…');
+        try { await api('/api/guestlist/' + id + '/arrive', { method: 'POST' }); toast(name + ' marked as arrived.'); renderGL(); }
+        catch (e) { setBusy(b, false); if (!handleAuthError(e, 'admin', 'guestlist')) toast(e.error || 'Failed.', 'err'); }
+      }
+    });
+
+    async function renderGL() {
+      const tb = $('gltbl');
+      try {
+        const data = await api('/api/guestlist');
+        $('gl-cnt').textContent = data.total;
+        $('gl-cin').textContent = data.checkedIn;
+        if (data.list.length === 0) {
+          tb.innerHTML = `<tr class="empty"><td colspan="6">The guest list is empty. Add pre-approved guests above — they skip payment at check-in.</td></tr>`;
+          return;
+        }
+        tb.innerHTML = data.list.map((g, i) => {
+          let status;
+          if (g.status !== 'checked-in') status = '<span class="badge waiting">Not registered</span>';
+          else if (g.pass_kicked_out) status = '<span class="badge banned">Kicked out</span>';
+          else if (g.pass_scanned) status = '<span class="badge used">Inside</span>';
+          else if (g.pass_token) status = `<span class="badge vip">Pass issued · ${esc(g.pass_token)}</span>`;
+          else status = '<span class="badge used">Arrived</span>';
+          const others = Array.isArray(g.other_guests) && g.other_guests.length ? `<div class="sub">+ ${esc(g.other_guests.join(', '))}</div>` : '';
+          const acts = g.status === 'waiting'
+            ? `<button class="btn sm gout" data-act="arrive" data-id="${g.id}" data-name="${esc(g.name)}">Mark arrived</button>
+               <button class="btn sm dbtn" data-act="remove" data-id="${g.id}" data-name="${esc(g.name)}">Remove</button>`
+            : '';
+          return `<tr>
+            <td data-label="#" class="num">${i + 1}</td>
+            <td data-label="Name" class="nm">${esc(g.name)}${others}</td>
+            <td data-label="WhatsApp">${esc(maskWA(g))}</td>
+            <td data-label="Party">${esc(people(g.party_allowed))}</td>
+            <td data-label="Status">${status}</td>
+            <td class="act">${acts}</td>
+          </tr>`;
+        }).join('');
+      } catch (e) {
+        if (handleAuthError(e, 'admin', 'guestlist')) return;
+        tb.innerHTML = `<tr class="empty"><td colspan="6">Couldn’t load the guest list (${esc(e.error || 'server error')}). <button class="linkbtn" onclick="renderGL()">Retry</button></td></tr>`;
       }
     }
   </script>
