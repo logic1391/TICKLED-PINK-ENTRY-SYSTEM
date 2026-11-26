@@ -21,3 +21,7 @@ scratch_test.js
 
 # Build outputs
 dist/
+public/test.js
+
+# Vercel
+.vercel/
