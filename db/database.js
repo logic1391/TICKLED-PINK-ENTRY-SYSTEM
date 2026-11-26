@@ -1,9 +1,31 @@
-const { Pool } = require('pg');
+const crypto = require('crypto');
+const { Pool, types } = require('pg');
+const { getEventDate } = require('../lib/event');
+
+// Return DATE columns as 'YYYY-MM-DD' strings instead of JS Dates at local
+// midnight — avoids timezone shifts when comparing event dates.
+types.setTypeParser(1082, v => v);
 
 let pool = null;
+let initPromise = null;
 
-async function getDb() {
-  if (pool) return pool;
+/**
+ * Lazily connect + initialise schema exactly once (also on Vercel, where
+ * server.js never calls this at startup). Concurrent callers share one promise;
+ * a failed attempt is retried on the next call.
+ */
+function getDb() {
+  if (!initPromise) {
+    initPromise = connect().catch(err => {
+      initPromise = null;
+      if (pool) { pool.end().catch(() => {}); pool = null; }
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+async function connect() {
 
   if (!process.env.DATABASE_URL) {
     console.error('\n╔═════════════════════════════════════════════════════════════╗');
@@ -18,7 +40,7 @@ async function getDb() {
 
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
+    ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
     max: 10,
     idleTimeoutMillis: 60000,
     connectionTimeoutMillis: 30000
@@ -79,6 +101,25 @@ async function initSchema() {
 
   await pool.query('ALTER TABLE guest_list ADD COLUMN IF NOT EXISTS other_guests JSONB NOT NULL DEFAULT \'[]\';');
 
+  // Server-side record of every Razorpay order: amount is computed by the server,
+  // and a paid order can be redeemed for exactly one check-in.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS payments (
+      id          SERIAL PRIMARY KEY,
+      order_id    TEXT        UNIQUE NOT NULL,
+      payment_id  TEXT,
+      amount      INTEGER     NOT NULL,
+      ticket_type VARCHAR(20) NOT NULL,
+      party       INTEGER     NOT NULL,
+      wa          VARCHAR(10) NOT NULL,
+      status      VARCHAR(20) NOT NULL DEFAULT 'created',
+      used        BOOLEAN     NOT NULL DEFAULT false,
+      mock        BOOLEAN     NOT NULL DEFAULT false,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS audit_log (
       id         SERIAL PRIMARY KEY,
@@ -98,8 +139,10 @@ async function initSchema() {
   await pool.query('CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_log(action)');
   await pool.query('CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)');
 
+  // Demo guest-list entries are only seeded in dev mode — in production they would
+  // reappear after every "clear guest list" + cold start and bypass payment.
   const res = await pool.query('SELECT COUNT(*) as c FROM guest_list');
-  if (parseInt(res.rows[0].c) === 0) {
+  if (process.env.DEV_MODE === 'true' && parseInt(res.rows[0].c) === 0) {
     await pool.query(`
       INSERT INTO guest_list (name, wa, party_allowed) VALUES
         ('Arjun Mehta', '9876543210', 2),
@@ -110,11 +153,9 @@ async function initSchema() {
   }
 }
 
-// ── Local date helper (avoids UTC vs IST mismatch) ──
+// ── Event date helper (venue timezone, overnight-aware — see lib/event.js) ──
 function getLocalDateStr() {
-  const d = new Date();
-  const tzOffset = d.getTimezoneOffset() * 60000;
-  return new Date(d.getTime() - tzOffset).toISOString().split('T')[0];
+  return getEventDate();
 }
 
 // ── Token Generation ──
@@ -122,7 +163,7 @@ async function generateToken() {
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let tok, attempts = 0;
   do {
-    tok = Array.from({ length: 6 }, () => CHARS[Math.floor(Math.random() * CHARS.length)]).join('');
+    tok = Array.from({ length: 6 }, () => CHARS[crypto.randomInt(CHARS.length)]).join('');
     attempts++;
     const res = await pool.query('SELECT COUNT(*) FROM guests WHERE token = $1', [tok]);
     if (parseInt(res.rows[0].count) === 0) return tok;
@@ -190,7 +231,7 @@ async function getAllGuests(search) {
 async function getStats() {
   const today = getLocalDateStr();
   
-  const [totalRes, scannedRes, vipRes, genRes, glInRes, glWaitRes, bookRes, revRes, waitRes] = await Promise.all([
+  const [totalRes, scannedRes, vipRes, genRes, glInRes, glWaitRes, bookRes, revRes, waitRes, capRes] = await Promise.all([
     pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND type != 'guestlist'", [today]),
     pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND scanned = true AND kicked_out = false AND type != 'guestlist'", [today]),
     pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND type = 'vip'", [today]),
@@ -199,7 +240,9 @@ async function getStats() {
     pool.query("SELECT COALESCE(SUM(party_allowed), 0) as s FROM guest_list WHERE status = 'waiting'", []),
     pool.query('SELECT COUNT(*) as s FROM guests WHERE event_date = $1', [today]),
     pool.query('SELECT COALESCE(SUM(price_total), 0) as s FROM guests WHERE event_date = $1', [today]),
-    pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND scanned = false AND kicked_out = false AND type != 'guestlist'", [today])
+    pool.query("SELECT COALESCE(SUM(party), 0) as s FROM guests WHERE event_date = $1 AND scanned = false AND kicked_out = false AND type != 'guestlist'", [today]),
+    // Capacity = every pass issued tonight (incl. guest list) + guest-list spots still reserved
+    pool.query("SELECT (SELECT COALESCE(SUM(party), 0) FROM guests WHERE event_date = $1) + (SELECT COALESCE(SUM(party_allowed), 0) FROM guest_list WHERE status = 'waiting') as s", [today])
   ]);
 
   return { 
@@ -210,7 +253,8 @@ async function getStats() {
     guestlist: parseInt(glInRes.rows[0].s) + parseInt(glWaitRes.rows[0].s), 
     bookings: parseInt(bookRes.rows[0].s), 
     revenue: parseInt(revRes.rows[0].s), 
-    waiting: parseInt(waitRes.rows[0].s) 
+    waiting: parseInt(waitRes.rows[0].s),
+    capacityUsed: parseInt(capRes.rows[0].s)
   };
 }
 
@@ -223,16 +267,10 @@ async function logDuplicate(details) {
   await logAction('duplicate_attempt', JSON.stringify({ message: details }), null, null);
 }
 
+// Clears tonight's check-ins only. The guest list has its own "clear" action and
+// the audit log is never wiped (it is the record of who cleared what).
 async function clearTodayGuests() {
-  const getLocalYMD = (d) => {
-    const tzOffset = d.getTimezoneOffset() * 60000;
-    return new Date(d.getTime() - tzOffset).toISOString().split('T')[0];
-  };
-  const today = getLocalYMD(new Date());
-
-  const res = await pool.query('DELETE FROM guests WHERE event_date = $1', [today]);
-  await pool.query('DELETE FROM guest_list');
-  await pool.query('DELETE FROM audit_log');
+  const res = await pool.query('DELETE FROM guests WHERE event_date = $1', [getLocalDateStr()]);
   return res.rowCount;
 }
 
@@ -290,6 +328,11 @@ async function markGuestListArrived(id, autoCreateGuest = false) {
   return res.rows[0];
 }
 
+async function getGuestListByWa(wa) {
+  const res = await pool.query('SELECT * FROM guest_list WHERE wa = $1', [wa]);
+  return res.rows[0] || null;
+}
+
 async function verifyGuestList(wa, name) {
   const res = await pool.query('SELECT * FROM guest_list WHERE wa = $1 AND LOWER(name) = LOWER($2)', [wa, name]);
   return res.rows[0] || null;
@@ -311,6 +354,46 @@ async function getGuestListStats() {
 async function clearGuestList() {
   const res = await pool.query('DELETE FROM guest_list');
   return res.rowCount;
+}
+
+// ── Payments ──
+async function createPaymentRecord({ orderId, amount, ticketType, party, wa, mock }) {
+  await pool.query(`
+    INSERT INTO payments (order_id, amount, ticket_type, party, wa, mock)
+    VALUES ($1, $2, $3, $4, $5, $6)
+  `, [orderId, amount, ticketType, party, wa, !!mock]);
+}
+
+async function getPayment(orderId) {
+  const res = await pool.query('SELECT * FROM payments WHERE order_id = $1', [orderId]);
+  return res.rows[0] || null;
+}
+
+async function markPaymentPaid(orderId, paymentId) {
+  const res = await pool.query(`
+    UPDATE payments SET status = 'paid', payment_id = COALESCE($2, payment_id), updated_at = NOW()
+    WHERE order_id = $1 RETURNING *
+  `, [orderId, paymentId || null]);
+  return res.rows[0] || null;
+}
+
+async function markPaymentFailed(orderId) {
+  await pool.query("UPDATE payments SET status = 'failed', updated_at = NOW() WHERE order_id = $1 AND status != 'paid'", [orderId]);
+}
+
+/** Atomically redeem a paid, unused order for a check-in matching what was paid for. */
+async function claimPayment(orderId, { ticketType, party, wa }) {
+  const res = await pool.query(`
+    UPDATE payments SET used = true, updated_at = NOW()
+    WHERE order_id = $1 AND status = 'paid' AND used = false
+      AND ticket_type = $2 AND party = $3 AND wa = $4
+    RETURNING *
+  `, [orderId, ticketType, party, wa]);
+  return res.rows[0] || null;
+}
+
+async function releasePayment(orderId) {
+  await pool.query('UPDATE payments SET used = false, updated_at = NOW() WHERE order_id = $1', [orderId]);
 }
 
 // ── Audit ──
@@ -340,6 +423,13 @@ module.exports = {
   markGuestListArrived,
   verifyGuestList,
   getGuestListStats,
+  getGuestListByWa,
   clearGuestList,
+  createPaymentRecord,
+  getPayment,
+  markPaymentPaid,
+  markPaymentFailed,
+  claimPayment,
+  releasePayment,
   logAction
 };

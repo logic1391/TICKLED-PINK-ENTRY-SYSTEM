@@ -1,11 +1,29 @@
 const express = require('express');
 const crypto = require('crypto');
-const { signToken } = require('../middleware/auth');
+const bcrypt = require('bcryptjs');
+const { signToken, isProduction } = require('../middleware/auth');
+const db = require('../db/database');
+const event = require('../lib/event');
 
 const router = express.Router();
 
-const bcrypt = require('bcryptjs');
-const db = require('../db/database');
+function safeEqual(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+/**
+ * Check a PIN against one role's configured credential.
+ * Prefers the bcrypt hash; falls back to the plain PIN; the built-in
+ * default PIN is only accepted outside production.
+ */
+async function matchesRole(pin, hashVar, plainVar, devDefault) {
+  if (process.env[hashVar]) return bcrypt.compare(pin, process.env[hashVar]);
+  if (process.env[plainVar]) return safeEqual(pin, process.env[plainVar]);
+  if (!isProduction()) return safeEqual(pin, devDefault);
+  return false;
+}
 
 /**
  * POST /api/auth/verify
@@ -13,32 +31,27 @@ const db = require('../db/database');
  * Returns: { token, role } or 401
  */
 router.post('/verify', async (req, res) => {
-  const { pin } = req.body;
+  const { pin } = req.body || {};
   if (!pin) return res.status(400).json({ error: 'PIN required' });
+  const p = pin.toString().trim();
 
-  let isAdmin = false;
-  let isBouncer = false;
+  try {
+    const isAdmin = await matchesRole(p, 'ADMIN_PIN_HASH', 'ADMIN_PIN', '1234');
+    const isBouncer = !isAdmin && await matchesRole(p, 'BOUNCER_PIN_HASH', 'BOUNCER_PIN', '9999');
 
-  // Try bcrypt hashes first if configured
-  if (process.env.ADMIN_PIN_HASH && process.env.BOUNCER_PIN_HASH) {
-    isAdmin = await bcrypt.compare(pin.toString().trim(), process.env.ADMIN_PIN_HASH);
-    isBouncer = await bcrypt.compare(pin.toString().trim(), process.env.BOUNCER_PIN_HASH);
-  } else {
-    // Fallback to plain text for dev mode
-    const adminPin = process.env.ADMIN_PIN || '1234';
-    const bouncerPin = process.env.BOUNCER_PIN || '9999';
-    if (pin.toString().trim() === adminPin) isAdmin = true;
-    else if (pin.toString().trim() === bouncerPin) isBouncer = true;
+    if (!isAdmin && !isBouncer) {
+      try { await db.logAction('auth_fail', { ip: req.ip }, null, req.ip); } catch (_) {}
+      return res.status(401).json({ error: 'Incorrect PIN' });
+    }
+
+    const role = isAdmin ? 'admin' : 'bouncer';
+    const token = signToken(role);
+    try { await db.logAction('auth_success', { role }, role, req.ip); } catch (_) {}
+    return res.json({ token, role });
+  } catch (e) {
+    console.error('[AUTH]', e.message);
+    return res.status(500).json({ error: 'Server auth is not configured' });
   }
-
-  if (!isAdmin && !isBouncer) {
-    try { await db.logAction('auth_fail', { ip: req.ip }, null, req.ip); } catch (_) {}
-    return res.status(401).json({ error: 'Incorrect PIN' });
-  }
-
-  const role = isAdmin ? 'admin' : 'bouncer';
-  const token = signToken(role);
-  return res.json({ token, role });
 });
 
 /**
@@ -49,17 +62,14 @@ router.get('/config', (req, res) => {
   res.json({
     clubName: process.env.CLUB_NAME || 'VOIDCLUB',
     eventName: process.env.EVENT_NAME || 'NEON NIGHT — SATURDAY',
-    maxCapacity: parseInt(process.env.MAX_CAPACITY) || 300,
-    maxPartySize: parseInt(process.env.MAX_PARTY_SIZE) || 5,
+    maxCapacity: event.maxCapacity(),
+    maxPartySize: event.maxPartySize(),
     devMode: process.env.DEV_MODE === 'true',
-    doorsOpen: process.env.DOORS_OPEN || '21:00',
-    doorsClose: process.env.DOORS_CLOSE || '03:00',
+    doorsOpen: event.doorsOpen(),
+    doorsClose: event.doorsClose(),
+    timezone: event.timezone(),
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
-    tickets: [
-      { id: 'general', name: 'General', desc: 'Standard entry', price: 500, color: '#888' },
-      { id: 'vip', name: 'VIP', desc: 'Priority lane + drinks', price: 1500, color: '#FFD700' },
-      { id: 'guestlist', name: 'Guest List', desc: 'Pre-approved guests only', price: 200, color: '#00E676' }
-    ]
+    tickets: event.getTickets()
   });
 });
 

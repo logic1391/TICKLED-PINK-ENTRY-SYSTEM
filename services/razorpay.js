@@ -8,12 +8,23 @@ const crypto = require('crypto');
 
 const KEY_ID = process.env.RAZORPAY_KEY_ID || '';
 const KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || '';
+const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || '';
 
 let razorpayInstance = null;
 
 function isConfigured() {
-  return KEY_ID && !KEY_ID.includes('XXXXXXXXXX') &&
-         KEY_SECRET && KEY_SECRET !== 'your_razorpay_secret_here';
+  return !!(KEY_ID && !KEY_ID.includes('XXXXXXXXXX') &&
+         KEY_SECRET && KEY_SECRET !== 'your_razorpay_secret_here');
+}
+
+function isWebhookConfigured() {
+  return !!WEBHOOK_SECRET;
+}
+
+// Constant-time comparison of two hex HMAC digests
+function safeEqualHex(expected, actual) {
+  if (typeof actual !== 'string' || actual.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 }
 
 function getInstance() {
@@ -53,11 +64,8 @@ async function createOrder(amount, receipt, notes) {
 }
 
 function verifySignature(orderId, paymentId, signature) {
-  if (!isConfigured()) {
-    // Mock verification always passes in dev
-    console.log('[RAZORPAY-MOCK] Payment verified (mock)');
-    return true;
-  }
+  // Never "verify" anything without a secret — mock orders are handled by the route
+  if (!isConfigured()) return false;
 
   const body = orderId + '|' + paymentId;
   const expected = crypto
@@ -65,18 +73,20 @@ function verifySignature(orderId, paymentId, signature) {
     .update(body)
     .digest('hex');
 
-  return expected === signature;
+  return safeEqualHex(expected, signature);
 }
 
+// Razorpay signs webhooks with the webhook secret set in the dashboard
+// (NOT the API key secret), over the raw request body.
 function verifyWebhookSignature(body, signature) {
-  if (!isConfigured()) return true;
+  if (!isWebhookConfigured()) return false;
 
   const expected = crypto
-    .createHmac('sha256', KEY_SECRET)
+    .createHmac('sha256', WEBHOOK_SECRET)
     .update(body)
     .digest('hex');
 
-  return expected === signature;
+  return safeEqualHex(expected, signature);
 }
 
 function getKeyId() {
@@ -85,6 +95,7 @@ function getKeyId() {
 
 module.exports = {
   isConfigured,
+  isWebhookConfigured,
   createOrder,
   verifySignature,
   verifyWebhookSignature,
